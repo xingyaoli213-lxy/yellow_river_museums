@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>01 总览 · 黄河流域博物馆供需错配诊断分析平台</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar" id="nav"></aside>
+  <main class="main">
+    <div class="page-head"><h2><span class="no">01</span>总览</h2></div>
+    <div class="filterbar" id="filter-bar"></div>
+    <div class="banner" id="banner-01"></div>
+    <div class="kpis">
+      <div class="kpi"><b><i id="kpi-n">—</i><u>家</u></b><span>样本博物馆</span></div>
+      <div class="kpi"><b><i id="kpi-p">—</i><u>个</u></b><span>覆盖省份</span></div>
+      <div class="kpi"><b><i id="kpi-v">—</i><u>万人次</u></b><span>2025 年总参观量</span></div>
+      <div class="kpi"><b><i id="kpi-g">—</i><u>家</u></b><span>一级博物馆</span></div>
+    </div>
+    <div class="grid-map">
+    <div class="card">
+      <h3>省级地图 · <span data-cnt="{n} 家|当前 {n} 家">42 家</span>博物馆分布</h3>
+      <div class="seg" id="map-switch">
+        <button class="on" data-m="visits">参观量</button>
+        <button data-m="collections">馆均藏品</button>
+        <button data-m="grade1">一级馆数</button>
+      </div>
+      <div class="chart map-chart" id="map"></div>
+      <div class="map-legend" id="map-legend"></div>
+      <div class="note" id="n-map"></div>
+    </div>
+      <div class="card"><h3>馆级排名 Top 15<span data-cnt="（{n} 家）|（当前 {n} 家）">（42 家）</span></h3><div class="chart top15-chart" id="top15"></div><div class="note" id="n-top15"></div></div>
+    </div>
+    <div class="card"><h3>质量等级 × 免费开放结构</h3><div class="chart sm" id="grade-free"></div><div class="note" id="n-grade-free"></div></div>
+  </main>
+</div>
+<div id="modal-root"></div>
+<script src="data/data.js"></script>
+<script src="assets/app.js"></script>
+<script src="assets/compare.js"></script>
+<script>
+const A = App;
+let mapMode = 'visits';
+const MAP_META = {
+  visits: { label: '总参观量', unit: '万人次' },
+  collections: { label: '馆均藏品', unit: '件' },
+  grade1: { label: '一级馆数', unit: '家' }
+};
+/* 五级色阶：分位数断点。线性归一化会被陕西/山东等极值压平，其余省糊成一片同色 */
+const RAMP = ['#EFDDBB', '#E2C68F', '#C9A063', '#A2764A', '#75502C'];
+const RAMP_T = ['#4A3826', '#4A3826', '#FFFCF3', '#FFFCF3', '#FFFCF3'];
+function breaksOf(vals) {
+  const s = vals.slice().sort((a, b) => a - b), n = s.length, out = [];
+  for (let i = 1; i <= 4; i++) out.push(s[Math.max(0, Math.min(n - 1, Math.ceil(n * i / 5) - 1))]);
+  return out.filter((v, i, a) => a.indexOf(v) === i);
+}
+function clsOf(v, br) { let k = 0; for (const b of br) if (v >= b) k++; return Math.min(k, RAMP.length - 1); }
+function fmtC(v) { return v >= 10000 ? (v / 10000).toFixed(1) + '万' : (Math.abs(v) >= 100 ? Math.round(v) : (+v).toFixed(1)); }
+function legendHtml(br, meta) {
+  const items = [];
+  for (let k = 0; k < RAMP.length; k++) {
+    let lab;
+    if (k === 0) lab = '＜' + fmtC(br[0]);
+    else if (k >= br.length) lab = '≥ ' + fmtC(br[br.length - 1]);
+    else lab = fmtC(br[k - 1]) + '–' + fmtC(br[k]);
+    items.push('<span><i style="background:' + RAMP[k] + '"></i>' + lab + '</span>');
+  }
+  return '<em>' + meta.label + '（' + meta.unit + '，五级分位）</em>' + items.join('');
+}
+
+A.boot(0, () => A.ensureEcharts(render));
+A.on('filter', () => A.ensureEcharts(render));
+A.on('highlight', () => A.ensureEcharts(render));
+document.getElementById('map-switch').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  mapMode = b.dataset.m;
+  document.querySelectorAll('#map-switch button').forEach(x => x.classList.toggle('on', x === b));
+  A.ensureEcharts(renderMap);
+});
+function render() { A.syncCounts(); renderBanner(); renderKpi(); renderMap(); renderTop15(); renderGradeFree(); }
+
+/* 首屏一句话结论：跟随筛选现算，筛选到单省时改口径，避免"42 家"与筛选结果矛盾 */
+function renderBanner() {
+  const box = document.getElementById('banner-01');
+  if (!box) return;
+  const ms = A.filtered();
+  const year = A.state.year;
+  const allTot = A.museums.reduce((s, m) => s + (A.cur(m).visits || 0), 0);
+
+  if (!ms.length) {
+    box.innerHTML = '<b>当前筛选下无样本馆：</b>' + A.short(A.state.province) + ' 在 ' + year +
+      ' 年没有样本记录。点「一键清除」回到 42 家全量。';
+    return;
+  }
+
+  const tot = ms.reduce((s, m) => s + (A.cur(m).visits || 0), 0);
+  const byP = {};
+  ms.forEach(m => {
+    const y = A.cur(m);
+    byP[m.province] = byP[m.province] || { v: 0, n: 0 };
+    byP[m.province].v += (y.visits || 0); byP[m.province].n++;
+  });
+  const arr = Object.keys(byP).map(k => ({ k, v: byP[k].v, n: byP[k].n })).sort((a, b) => b.v - a.v);
+
+  // 已筛到单个省：不再做"省与省对比"，改为省内口径 + 占全量比重
+  if (arr.length === 1) {
+    const p = arr[0];
+    box.innerHTML = '<b>当前筛选：</b>' + A.short(p.k) + ' · ' + p.n + ' 家馆，' + year +
+      ' 年共接待 <b>' + A.fmt1(tot) + '</b> 万人次，馆均 <b>' + A.fmt1(tot / p.n) + '</b> 万；占 42 家全量（' +
+      A.fmt1(allTot) + ' 万人次）的 <b>' + (tot / allTot * 100).toFixed(1) + '%</b>。';
+    return;
+  }
+
+  const hi = arr[0], lo = arr[arr.length - 1];
+  const sameN = hi.n === lo.n;
+  box.innerHTML = '<b>一句话看格局：</b>' + year + ' 年 ' + ms.length + ' 家馆共接待 <b>' + A.fmt1(tot) + '</b> 万人次，馆均 ' +
+    A.fmt1(tot / ms.length) + ' 万；<b>' + A.short(hi.k) + '</b> ' + hi.n + ' 家馆占 ' +
+    (hi.v / tot * 100).toFixed(1) + '%，<b>' + A.short(lo.k) + '</b> ' + lo.n + ' 家仅占 ' +
+    (lo.v / tot * 100).toFixed(1) + '%' + (sameN ? '——<b>馆数相同、总量差 ' + (hi.v / lo.v).toFixed(1) + ' 倍</b>，差距来自单馆规模而非馆数。' : '。');
+}
+
+function renderKpi() {
+  const ms = A.filtered();
+  // 四张卡统一走当前筛选口径（全样本时即为 42 / 9，与海报一致）
+  document.getElementById('kpi-n').textContent = ms.length;
+  document.getElementById('kpi-p').textContent = new Set(ms.map(m => m.province)).size;
+  document.getElementById('kpi-v').textContent = A.fmt1(ms.reduce((s, m) => s + (A.cur(m).visits || 0), 0));
+  document.getElementById('kpi-g').textContent = ms.filter(m => m.grade === '一级').length;
+}
+
+function mapData() {
+  return A.provinces.map(p => {
+    const pf = A.full(p.province);
+    const ms = A.museums.filter(m => m.province === pf);
+    let v = 0;
+    if (mapMode === 'visits') v = ms.reduce((s, m) => s + (A.cur(m).visits || 0), 0);
+    else if (mapMode === 'collections') v = ms.length ? ms.reduce((s, m) => s + (A.cur(m).collections || 0), 0) / ms.length : 0;
+    else v = ms.filter(m => m.grade === '一级').length;
+    return { name: pf, value: +v.toFixed(1), n: ms.length };
+  });
+}
+function renderMap() {
+  const meta = MAP_META[mapMode];
+  const data = mapData();                       // 当前筛选下有样本的省
+  const br = breaksOf(data.map(d => d.value));
+  const sel = A.state.province;                 // '全部' 或省全称
+  const byName = {};
+  data.forEach(d => { byName[d.name] = d; });
+  const allNames = Array.from(new Set(A.museums.map(m => m.province))); // 9 省恒定，筛选后地图不塌陷
+
+  // 每个省都给样式：选中省金框提亮，其余省淡化；无样本省用中性底色，不用色阶（避免误读成"数值低"）
+  const rows = allNames.map(nm => {
+    const d = byName[nm];
+    const isSel = sel !== '全部' && nm === sel;
+    const dim = sel !== '全部' && !isSel;
+    return {
+      name: nm,
+      value: d ? d.value : null,
+      n: d ? d.n : 0,
+      itemStyle: {
+        areaColor: d ? RAMP[clsOf(d.value, br)] : '#EBE1CC',
+        opacity: dim ? .4 : 1,
+        borderColor: isSel ? '#E0A94F' : '#FFFDF6',
+        borderWidth: isSel ? 3.2 : 1.6,
+        shadowColor: isSel ? 'rgba(224,169,79,.85)' : 'rgba(74,56,38,.2)',
+        shadowBlur: isSel ? 22 : 7,
+        shadowOffsetY: isSel ? 0 : 2
+      },
+      label: {
+        show: true, color: isSel ? '#FFF7E6' : '#3A3025',
+        fontSize: isSel ? 13 : 11, fontWeight: isSel ? 'bold' : 'normal',
+        textBorderColor: isSel ? 'rgba(84,56,28,.9)' : 'rgba(255,253,246,.92)',
+        textBorderWidth: isSel ? 3 : 2.4,
+        formatter: p => A.short(p.name)
+      }
+    };
+  });
+
+  const pts0 = A.filtered().map(m => {
+    const y = A.cur(m);
+    return { value: [m.lon, m.lat], name: m.museum, v: y.visits, p: m.province };
+  });
+  const hl = A.hlOf(pts0.map(x => x.name));
+  const pts = pts0.map(x => Object.assign({}, x, { itemStyle: { opacity: hl && x.name !== hl ? .15 : .9 } }));
+
+  if (!A._geoReg) { echarts.registerMap('huanghe9', A.geo); A._geoReg = true; }
+
+  const c = A.set('map', {
+    // 等比：layoutCenter + layoutSize 让地图在正方形内等比缩放，容器怎么拖都不会压扁变形
+    geo: { map: 'huanghe9', roam: false, silent: true, aspectScale: 1,
+      layoutCenter: ['50%', '50%'], layoutSize: '108%',
+      itemStyle: { areaColor: 'transparent', borderColor: 'transparent' },
+      regions: rows.map(r => ({ name: r.name, itemStyle: r.itemStyle, label: r.label })) },
+    tooltip: { trigger: 'item', formatter: p => {
+      if (p.seriesType === 'map') {
+        const d = byName[p.name];
+        if (!d) return '<b>' + A.short(p.name) + '</b><br><span style="color:#B04A3A">当前筛选下无样本馆</span>' +
+          '<br><span style="font-size:10px;color:#8A7B62">点击可切换到该省份</span>';
+        return '<b>' + A.short(p.name) + '</b><br>' + meta.label + '：' + A.fmt1(p.value) + ' ' + meta.unit +
+          '<br>样本馆数：' + d.n + ' 家<br><span style="font-size:10px;color:#8A7B62">点击省份交叉筛选｜' + A.SOURCE + '</span>';
+      }
+      return '<b>' + p.data.name + '</b><br>年参观量：' + A.fmt1(p.data.v) + ' 万人次（' + A.short(p.data.p) + '）<br><span style="font-size:10px;color:#8A7B62">点击圆点查看馆详情｜' + A.SOURCE + '</span>';
+    } },
+    graphic: data.length ? [] : [{
+      type: 'text', left: 'center', top: 'middle', silent: true,
+      style: { text: (sel === '全部' ? '暂无数据' : A.short(sel) + ' 暂无样本馆') + '\n点地图其他省份，或「一键清除」返回全量',
+        fill: '#8A7B62', fontSize: 13, lineHeight: 24, textAlign: 'center' }
+    }],
+    series: [
+      { name: meta.label, type: 'map', geoIndex: 0,
+        data: rows.map(r => ({ name: r.name, value: r.value, n: r.n })),
+        emphasis: { itemStyle: { areaColor: '#E9CBA6', opacity: 1, borderColor: '#B8893B', borderWidth: 2 },
+          label: { color: '#7A2E20', fontWeight: 'bold' } },
+        selectedMode: 'single' },
+      { type: 'scatter', coordinateSystem: 'geo', geoIndex: 0, z: 5, data: pts,
+        symbolSize: d => Math.max(6, Math.min(28, 6 + Math.sqrt(d.v || 0) * 1.05)),
+        itemStyle: { color: '#B04A3A', opacity: .9, borderColor: '#FFFDF6', borderWidth: .8 } }
+    ]
+  }, true);
+
+  A.bindClick('map', p => {
+    if (p.seriesType === 'map') {
+      const nxt = p.name === A.state.province ? '全部' : p.name;
+      A.state.province = nxt;
+      A.save(); A.syncChips();
+      const s = document.getElementById('f-prov'); if (s) s.value = nxt;
+      A.emit('filter');
+      const n = A.filtered().length;
+      A.toast(nxt === '全部' ? '已取消省份筛选' : (n ? '已切换到 ' + A.short(nxt) + ' · ' + n + ' 家馆' : A.short(nxt) + '：当前无样本馆'));
+    } else if (p.seriesType === 'scatter') { A.highlightMuseum(p.name); A.detail(p.name); }
+  });
+  A.bindBlankClear('map');
+
+  const cntTxt = pts.length === A.museums.length ? '42 家馆' : '当前筛选 ' + pts.length + ' 家馆';
+  const lg = document.getElementById('map-legend');
+  if (lg) lg.innerHTML = legendHtml(br, meta);
+  A.note('n-map', A.noteHtml('点位：' + cntTxt + '（经纬度 GCJ-02），点大小=年参观量；点圆点下钻馆详情，点省份交叉筛选，点空白取消高亮',
+    '地图按经纬度等比缩放；色阶为五级分位，非等距数值。2020—2022 疫情期参观量断崖下降'));
+}
+
+function renderTop15() {
+  const rows = A.filtered().map(m => ({ m, y: A.cur(m) }))
+    .sort((a, b) => (b.y.visits || 0) - (a.y.visits || 0)).slice(0, 15);
+  const hl = A.hlOf(rows.map(r => r.m.museum));
+  const c = A.set('top15', {
+    tooltip: A.tip('万人次', A.state.year + ' 年'),
+    grid: { left: 150, right: 62, top: 10, bottom: 30 },
+    xAxis: { type: 'value', name: '万人次', axisLabel: { color: '#8A7B62' } },
+    yAxis: { type: 'category', inverse: true, data: rows.map(r => r.m.museum), axisLabel: { color: '#6B4F3A', fontSize: 11 } },
+    series: [{ type: 'bar', name: '年参观量', data: rows.map(r => r.y.visits),
+      itemStyle: { color: p => hl ? (rows[p.dataIndex].m.museum === hl ? '#6E4E2A' : '#E2DCCF') : '#A8804A', borderRadius: [0, 3, 3, 0] },
+      label: { show: true, position: 'right', fontSize: 11,
+        color: p => hl && rows[p.dataIndex].m.museum !== hl ? '#C9C0B2' : '#8A7B62', formatter: p => A.fmt1(p.value) } }]
+  }, true);
+  A.bindHighlightClick('top15', p => p.name);
+  A.note('n-top15', A.noteHtml('指标：' + A.state.year + ' 年到访量（万人次），Top 15｜点击条形下钻馆详情并联动高亮，点击空白处取消高亮',
+    '秦始皇帝陵博物院为连续千万级极端值（保留未剔除）：2023=1122.1、2024=1161.0、2025=1097.7'));
+}
+
+function renderGradeFree() {
+  const ms = A.filtered();
+  const yes = A.GRADES.map(g => ms.filter(m => m.grade === g && m.free === '是').length);
+  const no = A.GRADES.map(g => ms.filter(m => m.grade === g && m.free === '否').length);
+  const tot = A.GRADES.map((g, i) => yes[i] + no[i]);
+  A.set('grade-free', {
+    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' },
+      formatter: ps => {
+        const i = ps[0].dataIndex, t = tot[i] || 1;
+        let h = '<b>' + A.GRADES[i] + '　共 ' + tot[i] + ' 家</b>';
+        h += '<br>' + ps[0].marker + '免费开放：' + yes[i] + ' 家（' + (yes[i] / t * 100).toFixed(0) + '%）';
+        h += '<br>' + ps[1].marker + '收费：' + no[i] + ' 家（' + (no[i] / t * 100).toFixed(0) + '%）';
+        return h;
+      } },
+    legend: { top: 2, right: 8, data: ['免费开放（是）', '收费（否）'], textStyle: { fontSize: 11.5, color: '#6B4F3A' }, itemWidth: 11, itemHeight: 9, itemGap: 14 },
+    grid: { left: '9%', right: '9%', top: 42, bottom: 26 },
+    xAxis: { type: 'category', data: A.GRADES, axisLabel: { color: '#4A3826', fontSize: 12.5 },
+      axisLine: { lineStyle: { color: '#D9C9A6' } }, axisTick: { show: false } },
+    yAxis: { type: 'value', name: '家', minInterval: 1, nameTextStyle: { color: '#6B4F3A', fontSize: 11.5 },
+      axisLabel: { color: '#8A7B62' }, axisLine: { show: false }, splitLine: { lineStyle: { color: '#F1E8D6' } } },
+    series: [
+      { name: '免费开放（是）', type: 'bar', stack: 'g', data: yes, barMaxWidth: 112,
+        itemStyle: { color: '#C8A45C' },
+        label: { show: true, position: 'inside', fontSize: 11, color: '#4A3826', formatter: p => p.value >= 2 ? p.value : '' } },
+      { name: '收费（否）', type: 'bar', stack: 'g', data: no, barMaxWidth: 112,
+        itemStyle: { color: '#6B4F3A' },
+        label: { show: true, position: 'inside', fontSize: 11, color: '#FFFCF3', formatter: p => p.value >= 2 ? p.value : '' } },
+      { name: '合计', type: 'bar', stack: 'g', silent: true, data: tot.map(() => 0),
+        itemStyle: { color: 'transparent' },
+        label: { show: true, position: 'top', fontSize: 11.5, fontWeight: 600, color: '#6B4F3A', formatter: p => tot[p.dataIndex] + ' 家' } }
+    ]
+  }, true);
+  A.barBadges('grade-free', A.GRADES.filter((g, i) => yes[i] === 0 && no[i] === 0));
+  A.note('n-grade-free', A.noteHtml('指标：各质量等级馆数（家），按是否免费开放分段｜随省份筛选同步过滤', '等级口径以馆级汇总为准；42 家中仅 5 家收费（一级 4 家、未定级 1 家），二级与三级全部免费开放'));
+}
+</script>
+</body>
+</html>

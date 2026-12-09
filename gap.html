@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>04 错配诊断 · 黄河流域博物馆供需错配诊断分析平台</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar" id="nav"></aside>
+  <main class="main">
+    <div class="page-head"><h2 class="brick-t"><span class="no">04</span>错配诊断 · 核心</h2></div>
+    <div class="filterbar" id="filter-bar"></div>
+    <div class="banner" id="fig-banner"></div>
+    <div class="card">
+      <h3>FIG.01 供需四象限（42 家全量）<span class="h3-tip">供给越强 → 右；需求越旺 → 上。落在左上与右下的是两类错配</span></h3>
+      <div class="fig-ctrl">
+        <div class="seg" id="x-switch">
+          <span class="seg-lab">X 供给</span>
+          <button class="on" data-x="coll">藏品数（件）</button>
+          <button data-x="percap">人均藏品（件/万人）</button>
+        </div>
+        <div class="seg" id="y-switch">
+          <span class="seg-lab">Y 需求</span>
+          <button class="on" data-y="visits">2025 到访（万人次）</button>
+          <button data-y="percap">人均到访（人次/人）</button>
+          <button data-y="rec">恢复率 2025/2019</button>
+        </div>
+      </div>
+      <div class="chart tall" id="fig01"></div>
+      <div class="note" id="n-fig"></div>
+    </div>
+    <div class="list-grid">
+      <div class="card list-brick">
+        <h3>补供给名单<span class="pill" id="pill-supply"></span></h3>
+        <div id="list-supply"></div>
+        <div class="note" style="border:0;padding:0;margin-top:6px">口径：X ＜ 供给中位 且 Y ＞ 需求中位。建议方向＝评估新增供给（展陈/藏品投入），属相关特征提示，因果结论需进一步验证。</div>
+      </div>
+      <div class="card list-brick">
+        <h3>盘活存量名单<span class="pill" id="pill-activate"></span></h3>
+        <div id="list-activate"></div>
+        <div class="note" style="border:0;padding:0;margin-top:6px">口径：X ＞ 供给中位 且 Y ＜ 需求中位。建议方向＝盘活存量（展陈活化/联动推广），属相关特征提示，因果结论需进一步验证。</div>
+      </div>
+    </div>
+  </main>
+</div>
+<div id="modal-root"></div>
+<script src="data/data.js"></script>
+<script src="assets/app.js"></script>
+<script src="assets/compare.js"></script>
+<script>
+const A = App;
+let xMode = 'coll', yMode = 'visits';
+const XMETA = { coll: { label: '藏品数', unit: '件' }, percap: { label: '人均藏品', unit: '件/万人' } };
+const YMETA = { visits: { label: '2025 年到访量', unit: '万人次' }, percap: { label: '人均到访', unit: '人次/人' }, rec: { label: '恢复率 2025/2019', unit: '' } };
+A.boot(3, () => {
+  A.state.year = 2025; A.save();
+  const ys = document.getElementById('f-year');
+  if (ys) { ys.value = '2025'; ys.disabled = true; ys.title = 'FIG.01 采用 2025 年数据（海报口径）'; }
+  A.syncChips();
+  A.ensureEcharts(render);
+});
+A.on('filter', () => A.ensureEcharts(render));
+A.on('highlight', () => A.ensureEcharts(render));
+A.on('compare', renderLists);
+document.getElementById('x-switch').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  xMode = b.dataset.x;
+  document.querySelectorAll('#x-switch button').forEach(x => x.classList.toggle('on', x === b));
+  A.ensureEcharts(render);
+});
+document.getElementById('y-switch').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  yMode = b.dataset.y;
+  document.querySelectorAll('#y-switch button').forEach(x => x.classList.toggle('on', x === b));
+  A.ensureEcharts(render);
+});
+
+function point(m) {
+  const r2025 = A.yr(m.museum, 2025);
+  const pop = A.pop(m.province, 2025);
+  let x = null, y = null;
+  if (xMode === 'coll') x = r2025 ? r2025.collections : null;
+  else if (xMode === 'percap') x = (r2025 && pop) ? r2025.collections / pop : null;
+  if (yMode === 'visits') y = r2025 ? r2025.visits : null;
+  else if (yMode === 'percap') y = (r2025 && pop) ? r2025.visits / pop : null;
+  else if (yMode === 'rec') y = m.recovery_2025_vs_2019;
+  return { m, x, y };
+}
+function fmtAxis(v) {
+  if (v === null || v === undefined) return '—';
+  if (Math.abs(v) >= 10000) return (v / 10000).toFixed(2).replace(/\.?0+$/, '') + '万';
+  if (Math.abs(v) >= 100) return Math.round(v) + '';
+  if (Math.abs(v) >= 10) return v.toFixed(1);
+  return v.toFixed(2);
+}
+// 数值已带"万"时单位直接接上（2.24万件），否则留空格（101 万人次）
+function withUnit(v, unit) { const s = fmtAxis(v); return s.indexOf('万') >= 0 ? s + unit : s + ' ' + unit; }
+function render() { renderFig(); renderLists(); }
+
+function renderFig() {
+  const all = A.museums.map(point).filter(p => p.x !== null && p.y !== null);
+  const medX = A.median(all.map(p => p.x));
+  const medY = A.median(all.map(p => p.y));
+  const x0 = Math.min.apply(null, all.map(p => p.x)) * 0.6;
+  const x1 = Math.max.apply(null, all.map(p => p.x)) * 1.4;
+  const y0 = Math.min.apply(null, all.map(p => p.y)) * 0.6;
+  const y1 = Math.max.apply(null, all.map(p => p.y)) * 1.4;
+  const pts = A.filtered().map(point).filter(p => p.x !== null && p.y !== null);
+  const hl = A.hlOf(pts.map(p => p.m.museum));
+  const xm = XMETA[xMode], ym = YMETA[yMode];
+  const gradeSeries = A.GRADES.map(g => ({
+    type: 'scatter', name: g, z: 3,
+    data: pts.filter(p => p.m.grade === g).map(p => ({
+      value: [p.x, p.y], name: p.m.museum,
+      itemStyle: { color: A.GRADE_COLOR[g], opacity: hl && p.m.museum !== hl ? .15 : .85, borderColor: '#FDFBF7', borderWidth: 1 }
+    })),
+    symbolSize: 11
+  }));
+  const brick = 'rgba(176,74,58,.13)', calm = 'rgba(0,0,0,0)';
+  // 各象限计数直接标在图上：读图不用再去数点（四个计数按左右×升降划分，合计=当前样本数）
+  const qOf = p => (p.x < medX ? 'L' : 'R') + (p.y > medY ? 'H' : 'D');
+  const inQ = k => pts.filter(p => qOf(p) === k).length;
+  const qLab = (txt, color, bg, bd, pos) => ({
+    show: true, formatter: txt, position: pos, color, fontSize: 11.5, fontWeight: 'bold',
+    backgroundColor: bg, borderColor: bd, borderWidth: 1, padding: [3, 9], borderRadius: 11
+  });
+  const c = A.set('fig01', {
+    tooltip: { trigger: 'item', formatter: p => {
+      const m = A.museum(p.name);
+      return '<b>' + p.name + '</b>（' + p.seriesName + '）<br>X ' + xm.label + '：' + fmtAxis(p.value[0]) + ' ' + xm.unit +
+        '<br>Y ' + ym.label + '：' + fmtAxis(p.value[1]) + ' ' + ym.unit +
+        (yMode !== 'rec' ? '<br>恢复率 2025/2019：' + A.fmtPct(m.recovery_2025_vs_2019) : '') +
+        (A.EXTREME[p.name] ? '<br><span style="color:#B04A3A">' + A.EXTREME[p.name] + '</span>' : '') +
+        '<br><span style="font-size:10px;color:#8A7B62">点击圆点下钻馆详情并联动高亮｜' + A.SOURCE + '</span>';
+    } },
+    legend: { top: 2, right: 6, itemWidth: 10, itemHeight: 10, itemGap: 14, textStyle: { fontSize: 11.5, color: '#6B4F3A' } },
+    grid: { left: 70, right: 30, top: 34, bottom: 52 },
+    xAxis: { type: 'log', min: x0, max: x1, name: xm.label + '（' + xm.unit + '，对数刻度）',
+      nameLocation: 'middle', nameGap: 36, nameTextStyle: { color: '#6B4F3A', fontSize: 12 },
+      axisLabel: { color: '#8A7B62', formatter: fmtAxis, showMinLabel: false, showMaxLabel: false }, axisLine: { lineStyle: { color: '#D9C9A6' } },
+      splitLine: { lineStyle: { color: '#F1E8D6' } } },
+    yAxis: { type: 'log', min: y0, max: y1, name: ym.label + (ym.unit ? '（' + ym.unit + '，对数刻度）' : '（对数刻度）'),
+      nameLocation: 'middle', nameGap: 48, nameTextStyle: { color: '#6B4F3A', fontSize: 12 },
+      axisLabel: { color: '#8A7B62', formatter: fmtAxis, showMinLabel: false, showMaxLabel: false }, axisLine: { lineStyle: { color: '#D9C9A6' } },
+      splitLine: { lineStyle: { color: '#F1E8D6' } } },
+    series: [{
+      type: 'scatter', data: [], z: 1, silent: true,
+      markLine: { silent: true, symbol: 'none',
+        lineStyle: { color: '#B04A3A', type: 'dashed', width: 1.4, opacity: .8 },
+        label: { fontSize: 10.5, color: '#8F3A2C', backgroundColor: 'rgba(255,253,246,.86)', padding: [2, 5], borderRadius: 3 },
+        data: [
+          { xAxis: medX, label: { formatter: '供给中位 ' + fmtAxis(medX) + xm.unit, position: 'insideEndTop', rotate: 0 } },
+          { yAxis: medY, label: { formatter: '需求中位 ' + fmtAxis(medY) + ym.unit, position: 'insideEndTop' } }
+        ] },
+      markArea: { silent: true, data: [
+        [{ xAxis: x0, yAxis: medY, label: qLab('① 供给不足 · 高需求　' + inQ('LH') + ' 家', '#8F3A2C', 'rgba(255,247,244,.92)', 'rgba(176,74,58,.45)', 'insideTopLeft'), itemStyle: { color: brick } }, { xAxis: medX, yAxis: y1 }],
+        [{ xAxis: medX, yAxis: medY, label: qLab('② 匹配良好　' + inQ('RH') + ' 家', '#6B4F3A', 'rgba(255,253,246,.9)', 'rgba(107,79,58,.25)', 'insideTopRight'), itemStyle: { color: calm } }, { xAxis: x1, yAxis: y1 }],
+        [{ xAxis: x0, yAxis: y0, label: qLab('③ 双低　' + inQ('LD') + ' 家', '#8A7B62', 'rgba(255,253,246,.9)', 'rgba(107,79,58,.22)', 'insideBottomLeft'), itemStyle: { color: calm } }, { xAxis: medX, yAxis: medY }],
+        [{ xAxis: medX, yAxis: y0, label: qLab('④ 资源闲置　' + inQ('RD') + ' 家', '#8F3A2C', 'rgba(255,247,244,.92)', 'rgba(176,74,58,.45)', 'insideBottomRight'), itemStyle: { color: brick } }, { xAxis: x1, yAxis: medY }]
+      ] }
+    }].concat(gradeSeries)
+  }, true);
+  A.bindHighlightClick('fig01', p => p.name);
+  document.getElementById('fig-banner').innerHTML =
+    '<b>四象限分界（42 家全量实测中位数，不随筛选变化）：</b>X 供给中位 = ' + withUnit(medX, xm.unit) +
+    '；Y 需求中位 = ' + withUnit(medY, ym.unit) +
+    '。<br><b>需要介入的两类：</b>左上「供给不足·高需求」→ 补供给名单；右下「资源闲置」→ 盘活存量名单。年份固定 2025（海报口径）；人均类指标分母为 9 省常住人口 2025（2019↔2020 有普查口径断点）。';
+  A.note('n-fig', A.noteHtml('X=' + xm.label + '（' + xm.unit + '，对数刻度），Y=' + ym.label + (ym.unit ? '（' + ym.unit + '，对数刻度）' : '（对数刻度）') + '；中位数分界；左上供给不足与右下资源闲置是需要介入的两类；点圆点下钻单馆详情。',
+    '秦始皇帝陵博物院 2025=1097.7 万人次连续千万级，保留未剔除；42 家全量展示（非 12 家代表馆）。'));
+}
+
+function renderLists() {
+  const all = A.museums.map(point).filter(p => p.x !== null && p.y !== null);
+  const medX = A.median(all.map(p => p.x));
+  const medY = A.median(all.map(p => p.y));
+  const pts = A.filtered().map(point).filter(p => p.x !== null && p.y !== null);
+  const supply = pts.filter(p => p.x < medX && p.y > medY).sort((a, b) => b.y - a.y);
+  const activate = pts.filter(p => p.x > medX && p.y < medY).sort((a, b) => b.x - a.x);
+  document.getElementById('pill-supply').textContent = supply.length + ' 家';
+  document.getElementById('pill-activate').textContent = activate.length + ' 家';
+  const rowHtml = (p, advice) => {
+    const y = A.yr(p.m.museum, 2025);
+    const inC = A.state.compare.includes(p.m.museum);
+    return '<tr><td><input type="checkbox" ' + (inC ? 'checked' : '') + ' data-cmp="' + p.m.museum + '" title="加入多馆对比（2—4 家）"></td>' +
+      '<td><a href="javascript:void(0)" data-m="' + p.m.museum + '">' + p.m.museum + '</a></td>' +
+      '<td>' + A.short(p.m.province) + '</td>' +
+      '<td class="num">' + A.fmtInt(y.collections) + '</td>' +
+      '<td class="num">' + A.fmt1(y.visits) + '</td>' +
+      '<td class="num">' + A.fmtPct(p.m.recovery_2025_vs_2019) + '</td>' +
+      '<td>' + p.m.grade + '</td></tr>';
+  };
+  const head = '<table><tr><th></th><th>馆名</th><th>省</th><th class="num">藏品(件)</th><th class="num">到访(万)</th><th class="num">恢复率</th><th>等级</th></tr>';
+  document.getElementById('list-supply').innerHTML = supply.length
+    ? head + supply.map(p => rowHtml(p)).join('') + '</table>'
+    : '<p style="color:#8A7B62;font-size:12.5px;padding:6px 0">当前筛选下无该象限馆。</p>';
+  document.getElementById('list-activate').innerHTML = activate.length
+    ? head + activate.map(p => rowHtml(p)).join('') + '</table>'
+    : '<p style="color:#8A7B62;font-size:12.5px;padding:6px 0">当前筛选下无该象限馆。</p>';
+  document.querySelectorAll('#list-supply a[data-m], #list-activate a[data-m]').forEach(a =>
+    a.addEventListener('click', () => A.detail(a.dataset.m)));
+  document.querySelectorAll('#list-supply input[data-cmp], #list-activate input[data-cmp]').forEach(i =>
+    i.addEventListener('change', () => A.toggleCompare(i.dataset.cmp)));
+}
+</script>
+</body>
+</html>

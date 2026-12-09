@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>05 省际对比 · 黄河流域博物馆供需错配诊断分析平台</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar" id="nav"></aside>
+  <main class="main">
+    <div class="page-head"><h2><span class="no">05</span>省际对比</h2></div>
+    <div class="filterbar" id="filter-bar"></div>
+    <div class="card">
+      <h3>9 省省级指标 2013—2022<span class="h3-tip">九宫格小图：每省一条趋势，指标切换后再横向比形状</span></h3>
+      <div class="fig-ctrl">
+        <div class="seg" id="p-switch">
+          <span class="seg-lab">指标</span>
+          <button class="on" data-p="旅游总收入">旅游总收入（亿元）</button>
+          <button data-p="博物馆数量">博物馆数量（个）</button>
+          <button data-p="A级以上旅游景区数">A级以上景区数（个）</button>
+        </div>
+        <span class="h3-tip" style="margin-left:auto">各小图纵轴独立（看形状），2022 数值与十年变化标在图上</span>
+      </div>
+      <div class="sm-grid" id="pline"></div>
+      <div class="note" id="n-pline"></div>
+    </div>
+    <div class="card">
+      <h3>省份对比表（42 家样本）</h3>
+      <div id="ptable"></div>
+      <div class="note" id="n-ptable"></div>
+    </div>
+    <div class="card" id="data-notes">
+      <h3>数据说明</h3>
+      <div style="font-size:12.5px;line-height:1.9">
+        <p><b>样本口径：</b>研究对象为黄河流域 9 省 42 家博物馆，2019—2025 七年完整面板（294 行）。原始 45 家，剔除 2 家长期缺失（山西省艺术博物馆、山西省民俗博物馆，2020—2023 全字段缺失）与 1 家口径存疑（大同市博物馆，2024 参观量含明堂公园、馆级口径无法确认），最终纳入 42 家：山西 2 家，陕西、甘肃、青海、宁夏、内蒙古、四川、河南、山东各 5 家。</p>
+        <p><b>数据来源：</b>黄河流域特辑数据集（馆级 2019—2023）；博物馆年报系统与官网补采（2024—2025 参观量 42 家全覆盖）；各省统计年鉴与文旅公报（省级 2013—2022，90 行）；各省统计局公报（9 省常住人口 2019—2025，63 个数全齐，人均类指标分母）；腾讯地图检索（42 家经纬度，GCJ-02）。</p>
+        <p><b>行业背景（国家文物局公开数据整理，2024 年底）：</b>9 省博物馆合计 2750 家（山东 817 / 四川 442 / 河南 409 / 陕西 334 / 甘肃 258 / 山西 226 / 内蒙古 157 / 宁夏 63 / 青海 44）；9 省一级馆 110 家（山东 32 / 四川 16 / 陕西 15 / 河南 14 / 甘肃 10 / 山西 9 / 内蒙古 9 / 宁夏 3 / 青海 2），全国 327 家，9 省占 33.6%。全国：2024 年博物馆 7046 家、14.9 亿人次、免费率 91.46%；2025 年 7188 家、15.6 亿人次、免费率超 91%。</p>
+        <p><b>辅助数据：</b>馆藏精品明细 13 家 × 4 件 = 52 件（各馆官网采集，用于"盘活存量"建议佐证，v0 未入平台）；省级文旅公报 2023—2024 共 18 行。</p>
+        <p><b>异常值标注（保留原值，不静默修改）：</b>秦始皇帝陵博物院 2023=1122.1、2024=1161.0、2025=1097.7 万人次连续千万级；喇家遗址博物馆 2024=0.29 万人次；孔子博物馆 2025=500.0 万人次；青海省博物馆 2021 藏品数 2985 与相邻年份口径矛盾（约 15488）；呼和浩特博物馆 2024/2025 为一院六馆整体口径。</p>
+        <p><b>藏品口径断点：</b>平台图表中藏品 / 珍贵文物 / 陈列展览采用 museum_yearly.csv 所选年份值（默认 2025）；museums.json 馆级汇总与个别年份口径存在差异（如甘肃省博物馆馆级汇总 35.0 万件、2025 年值为 8.9 万件；陕西历史博物馆馆级汇总 172.6 万件、2025 年值为 10.9 万件），差异保留原值并在此说明，不静默修改。</p>
+        <p><b>清洗规则：</b>45→43→42（剔除 2 家长期缺失 + 1 家口径存疑）；省份名统一；缺失记 null；异常值保留标注；异常冲突值查证官方源后修正。</p>
+        <p><b>统一声明：</b>数据来源：黄河流域特辑数据集 / 各省统计年鉴与文旅公报 / 博物馆官网；口径：描述性统计与相关分析，因果结论需进一步验证。</p>
+      </div>
+    </div>
+  </main>
+</div>
+<div id="modal-root"></div>
+<script src="data/data.js"></script>
+<script src="assets/app.js"></script>
+<script src="assets/compare.js"></script>
+<script>
+const A = App;
+let pMetric = '旅游总收入';
+const PUNIT = { '旅游总收入': '亿元', '博物馆数量': '个', 'A级以上旅游景区数': '个' };
+// 9 省折线专用色板：拉开色相便于图例区分（避开砖红，保留国风沉稳色调）
+const PROV_COLORS = ['#6B4F3A', '#C8A45C', '#7A8F3F', '#3F8A5F', '#4F6FA8', '#B0703A', '#7B5FA0', '#3F7F8F', '#8A8A8A'];
+A.boot(4, () => A.ensureEcharts(render));
+A.on('filter', () => A.ensureEcharts(render));
+document.getElementById('p-switch').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  pMetric = b.dataset.p;
+  document.querySelectorAll('#p-switch button').forEach(x => x.classList.toggle('on', x === b));
+  A.ensureEcharts(renderLine);
+});
+function render() { renderLine(); renderTable(); }
+
+function renderLine() {
+  const years = [2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022];
+  const val = (pn, y) => { const r = A.provYearly.find(x => x.province === pn && x.year === y); return r ? r[pMetric] : null; };
+  // 按 2022 年数值降序排列：九宫格同时充当"排名"，切换指标时顺序随之变
+  const provs = A.provinces.map(p => p.province).slice().sort((a, b) => {
+    const va = val(a, 2022), vb = val(b, 2022);
+    return (vb === null ? -1e18 : vb) - (va === null ? -1e18 : va);
+  });
+  const grid = document.getElementById('pline');
+  grid.innerHTML = provs.map((pn, i) => {
+    const v13 = val(pn, 2013), v22 = val(pn, 2022);
+    const chg = (v13 && v22) ? (v22 / v13 - 1) * 100 : null;
+    const chgHtml = chg === null ? '' :
+      '<span class="' + (chg >= 0 ? 'sm-up' : 'sm-down') + '">' + (chg >= 0 ? '▲' : '▼') + Math.abs(chg).toFixed(0) + '%</span>';
+    return '<div class="sm-cell">' +
+      '<div class="sm-hd"><b>' + A.short(pn) + '</b><em>' + (v22 == null ? '—' : A.fmt1(v22) + ' ' + PUNIT[pMetric]) + chgHtml + '</em></div>' +
+      '<div class="sm-c" id="sm-' + i + '"></div></div>';
+  }).join('');
+  provs.forEach((pn, i) => {
+    const col = PROV_COLORS[i % PROV_COLORS.length];
+    A.set('sm-' + i, {
+      animationDuration: 500,
+      tooltip: { trigger: 'axis', confine: true, formatter: ps => {
+        const y = ps[0].axisValue;
+        return '<b>' + A.short(pn) + '　' + y + ' 年</b><br>' + pMetric + '：' + A.fmt1(ps[0].value) + ' ' + PUNIT[pMetric];
+      } },
+      grid: { left: 8, right: 10, top: 10, bottom: 18 },
+      xAxis: { type: 'category', boundaryGap: false, data: years.map(String),
+        axisLabel: { color: '#A2937A', fontSize: 9.5, formatter: v => (v === '2013' || v === '2022') ? v : '' },
+        axisLine: { lineStyle: { color: '#E0D2B2' } }, axisTick: { show: false } },
+      yAxis: { type: 'value', scale: true, axisLabel: { show: false }, axisLine: { show: false }, axisTick: { show: false },
+        splitNumber: 2, splitLine: { lineStyle: { color: '#F1E8D6' } } },
+      series: [{
+        type: 'line', data: years.map(y => val(pn, y)), smooth: .22, symbolSize: 4, showSymbol: false,
+        lineStyle: { width: 2, color: col },
+        itemStyle: { color: col },
+        areaStyle: { color: { type: 'linear', x: 0, y: 0, x2: 0, y2: 1,
+          colorStops: [{ offset: 0, color: col + '38' }, { offset: 1, color: col + '05' }] } },
+        markArea: { silent: true, itemStyle: { color: 'rgba(176,74,58,.085)' },
+          data: [[{ xAxis: '2020' }, { xAxis: '2022' }]] },
+        markPoint: { symbol: 'circle', symbolSize: 5, silent: true, itemStyle: { color: col, borderColor: '#FFFDF9', borderWidth: 1 },
+          label: { show: false }, data: [{ coord: ['2022', val(pn, 2022)] }] }
+      }]
+    }, true);
+  });
+  A.note('n-pline', A.noteHtml('指标：' + pMetric + '（' + PUNIT[pMetric] + '），9 省 2013—2022；各小图纵轴独立缩放，用于看各自形状与十年变化幅度',
+    '省级数据为课程数据集（2013—2022，90 行）；灰红底纹为 2020—2022 疫情期；甘肃 2022 旅游总收入 265.47 亿元、宁夏 2015 年 1839.48 亿元等跳变值保留原值'));
+}
+
+function renderTable() {
+  const provs = A.provinces.map(p => p.province);
+  const rows = provs.map(pn => {
+    const pf = A.full(pn);
+    const ms = A.museums.filter(m => m.province === pf);
+    const mean = f => ms.length ? ms.reduce((s, m) => s + (f(m) || 0), 0) / ms.length : null;
+    return { pn, n: ms.length,
+      coll: mean(m => A.cur(m).collections),
+      vis: mean(m => A.cur(m).visits),
+      rec: mean(m => m.recovery_2025_vs_2019) };
+  });
+  document.getElementById('ptable').innerHTML =
+    '<table><tr><th>省份</th><th class="num">样本馆数</th><th class="num">馆均藏品（' + A.state.year + ' 年，件）</th>' +
+    '<th class="num">馆均到访（' + A.state.year + ' 年，万人次）</th><th class="num">平均恢复率（2025/2019）</th></tr>' +
+    rows.map(r => '<tr><td>' + r.pn + '</td><td class="num">' + r.n + '</td><td class="num">' + A.fmtInt(r.coll) +
+      '</td><td class="num">' + A.fmt1(r.vis) + '</td><td class="num">' + A.fmtPct(r.rec) + '</td></tr>').join('') + '</table>';
+  A.note('n-ptable', A.noteHtml('指标：基于 42 家样本馆的省级汇总（' + A.state.year + ' 年），馆均为算术平均',
+    '平均数受秦始皇帝陵博物院等极端值影响；馆均藏品口径为所选年份（museum_yearly.csv）'));
+}
+</script>
+</body>
+</html>

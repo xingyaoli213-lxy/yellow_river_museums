@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>02 馆藏供给 · 黄河流域博物馆供需错配诊断分析平台</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar" id="nav"></aside>
+  <main class="main">
+    <div class="page-head"><h2><span class="no">02</span>馆藏供给</h2></div>
+    <div class="filterbar" id="filter-bar"></div>
+    <div class="grid2">
+      <div class="card"><h3>质量等级分布<span data-cnt="（{n} 家）|（当前 {n} 家）">（42 家）</span></h3><div class="chart" id="grade-pie"></div><div class="note" id="n-grade-pie"></div></div>
+      <div class="card"><h3>等级 × 平均到访量</h3><div class="chart" id="grade-avg"></div><div class="note" id="n-grade-avg"></div></div>
+    </div>
+    <div class="card">
+      <h3>馆藏底子 vs 受欢迎程度<span data-cnt="（{n} 家散点）|（当前 {n} 家散点）">（42 家散点）</span></h3>
+      <div class="seg" id="metric-switch">
+        <button class="on" data-m="collections">藏品（件）</button>
+        <button data-m="relics">珍贵文物（件）</button>
+        <button data-m="exhibits">陈列展览（个）</button>
+      </div>
+      <div class="chart tall" id="scatter"></div>
+      <div class="note" id="n-scatter"></div>
+    </div>
+  </main>
+</div>
+<div id="modal-root"></div>
+<script src="data/data.js"></script>
+<script src="assets/app.js"></script>
+<script src="assets/compare.js"></script>
+<script>
+const A = App;
+let metric = 'collections';
+const METRIC_META = {
+  collections: { label: '藏品', unit: '件' },
+  relics: { label: '珍贵文物', unit: '件' },
+  exhibits: { label: '陈列展览', unit: '个' }
+};
+A.boot(1, () => A.ensureEcharts(render));
+A.on('filter', () => A.ensureEcharts(render));
+A.on('highlight', () => A.ensureEcharts(render));
+document.getElementById('metric-switch').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  metric = b.dataset.m;
+  document.querySelectorAll('#metric-switch button').forEach(x => x.classList.toggle('on', x === b));
+  A.ensureEcharts(renderScatter);
+});
+function render() { A.syncCounts(); renderPie(); renderGradeAvg(); renderScatter(); }
+
+function renderPie() {
+  const ms = A.filtered();
+  const counts = A.GRADES.map(g => ms.filter(m => m.grade === g).length);
+  const ratioTxt = ms.length === A.museums.length ? '占比为占 42 家样本比例' : '占比为占当前筛选 ' + ms.length + ' 家样本比例';
+  const c = A.set('grade-pie', {
+    tooltip: A.tip('家', ratioTxt),
+    title: { text: String(ms.length), subtext: '家样本', left: 'center', top: '31%', textAlign: 'center',
+      textStyle: { fontSize: 30, fontFamily: '"Songti SC","SimSun",serif', fontWeight: 700, color: '#4A3826' },
+      subtextStyle: { fontSize: 11, color: '#8A7B62' } },
+    legend: { bottom: 4, itemWidth: 10, itemHeight: 9, itemGap: 12, textStyle: { fontSize: 11, color: '#6B4F3A' } },
+    series: [{ type: 'pie', radius: ['46%', '66%'], center: ['50%', '46%'],
+      avoidLabelOverlap: true,
+      itemStyle: { borderColor: '#FFFDF9', borderWidth: 2.5 },
+      label: { formatter: '{b} {c} 家', fontSize: 11, color: '#4A3826' },
+      labelLine: { length: 10, length2: 10, lineStyle: { color: '#C8A45C' } },
+      data: A.GRADES.map((g, i) => ({ name: g, value: counts[i],
+        itemStyle: { color: A.GRADE_COLOR[g] } })) }]
+  }, true);
+  A.pieBadges('grade-pie', A.GRADES.filter((g, i) => counts[i] === 0));
+  A.bindClick('grade-pie', p => { if (A.GRADES.includes(p.name)) A.gradeList(p.name); });
+  A.note('n-grade-pie', A.noteHtml('指标：馆数（家），按质量等级（一级/二级/三级/未定级）｜点击扇区查看该等级馆列表', '等级口径以馆级汇总为准；随省份筛选同步过滤；无样本等级在圆环中心标注'));
+}
+
+function renderGradeAvg() {
+  const ms = A.filtered();
+  const data = A.GRADES.map(g => {
+    const gs = ms.filter(m => m.grade === g);
+    const v = gs.length ? gs.reduce((s, m) => s + (A.cur(m).visits || 0), 0) / gs.length : null;
+    return { g, v, n: gs.length };
+  });
+  const c = A.set('grade-avg', {
+    tooltip: { trigger: 'axis', formatter: ps => {
+      const d = data[ps[0].dataIndex];
+      if (d.n === 0) return '<b>' + d.g + '</b><br>当前筛选下该等级无样本<br><span style="font-size:10px;color:#8A7B62">' + A.SOURCE + '</span>';
+      return '<b>' + d.g + '（' + d.n + ' 家）</b><br>' + A.state.year + ' 年平均到访：' + A.fmt1(d.v) + ' 万人次<br><span style="font-size:10px;color:#8A7B62">' + A.SOURCE + '</span>';
+    } },
+    grid: { left: 48, right: 18, top: 34, bottom: 28 },
+    xAxis: { type: 'category', data: A.GRADES, axisLabel: { color: '#4A3826', fontSize: 12 },
+      axisLine: { lineStyle: { color: '#D9C9A6' } }, axisTick: { show: false } },
+    yAxis: { type: 'value', name: '万人次', nameTextStyle: { color: '#6B4F3A', fontSize: 11.5 },
+      axisLabel: { color: '#8A7B62' }, axisLine: { show: false }, splitLine: { lineStyle: { color: '#F1E8D6' } } },
+    series: [{ type: 'bar', name: '平均到访', data: data.map(d => d.v),
+      itemStyle: { color: p => A.GRADE_COLOR[data[p.dataIndex].g] },
+      label: { show: true, position: 'top', fontSize: 11, color: '#8A7B62', formatter: p => A.fmt1(p.value) } }]
+  }, true);
+  A.barBadges('grade-avg', data.filter(d => d.n === 0).map(d => d.g));
+  A.bindClick('grade-avg', p => { if (A.GRADES.includes(p.name)) A.gradeList(p.name); });
+  A.note('n-grade-avg', A.noteHtml('指标：各等级馆' + A.state.year + ' 年平均到访量（万人次）｜点击柱子查看该等级馆列表', '平均数受秦始皇帝陵博物院等极端值影响，仅供组间参考；无样本等级在原柱位标注'));
+}
+
+function renderScatter() {
+  const meta = METRIC_META[metric];
+  const pts = A.filtered().map(m => {
+    const y = A.cur(m);
+    return { m, x: y[metric], y: y.visits, ex: y.exhibits, g: m.grade };
+  }).filter(p => p.x !== null && p.y !== null);
+  const hl = A.hlOf(pts.map(p => p.m.museum));
+  const series = A.GRADES.map(g => ({
+    type: 'scatter', name: g, itemStyle: { color: A.GRADE_COLOR[g] },
+    data: pts.filter(p => p.g === g).map(p => ({
+      value: [p.x, p.y], name: p.m.museum, ex: p.ex,
+      itemStyle: { color: A.GRADE_COLOR[g], opacity: hl && p.m.museum !== hl ? .15 : .85 }
+    })),
+    symbolSize: d => Math.max(5, Math.min(30, 5 + (d.ex || 0) * 1.3))
+  }));
+  const c = A.set('scatter', {
+    tooltip: { trigger: 'item', formatter: p => {
+      return '<b>' + p.name + '</b>（' + p.seriesName + '）<br>' + meta.label + '：' + A.fmtInt(p.value[0]) + ' ' + meta.unit +
+        '<br>' + A.state.year + ' 年到访：' + A.fmt1(p.value[1]) + ' 万人次<br>陈列展览：' + A.fmtInt(p.data.ex) + ' 个' +
+        '<br><span style="font-size:10px;color:#8A7B62">点击圆点查看馆详情并联动高亮｜' + A.SOURCE + '</span>';
+    } },
+    legend: { top: 4, right: 8, itemWidth: 10, itemHeight: 10, itemGap: 14, textStyle: { fontSize: 11.5, color: '#6B4F3A' } },
+    grid: { left: 76, right: 26, top: 30, bottom: 50 },
+    xAxis: { type: 'log', name: meta.label + '（' + meta.unit + '，对数刻度）', nameLocation: 'middle', nameGap: 32,
+      nameTextStyle: { color: '#6B4F3A', fontSize: 12 },
+      axisLabel: { color: '#8A7B62', formatter: v => v >= 10000 ? (v / 10000) + '万' : v },
+      axisLine: { lineStyle: { color: '#D9C9A6' } }, splitLine: { lineStyle: { color: '#F1E8D6' } } },
+    yAxis: { type: 'value', name: '年到访量（万人次）', nameLocation: 'middle', nameRotate: 90, nameGap: 50,
+      nameTextStyle: { color: '#6B4F3A', fontSize: 12 },
+      axisLabel: { color: '#8A7B62' }, axisLine: { show: false }, splitLine: { lineStyle: { color: '#F1E8D6' } } },
+    series
+  }, true);
+  A.bindHighlightClick('scatter', p => p.name);
+  A.note('n-scatter', A.noteHtml('指标：X=' + meta.label + '（' + meta.unit + '，对数刻度）｜Y=' + A.state.year + ' 年到访量（万人次）｜点大小=陈列展览数，颜色=等级｜点击圆点高亮该馆，点击空白处取消高亮',
+    '藏品/珍贵文物/展览为所选年份口径（museum_yearly.csv）；个别馆馆级汇总与逐年口径存在差异（如甘肃省博物馆、陕西历史博物馆），详见 05 省际对比页底数据说明；青海省博物馆 2021 藏品数口径矛盾保留标注'));
+}
+</script>
+</body>
+</html>
