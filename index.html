@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>01 总览 · 黄河流域博物馆供需错配诊断分析平台</title>
 <link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/theme.css">
+<link rel="stylesheet" href="assets/museum3d.css">
+<link rel="stylesheet" href="assets/ui.css">
+<link rel="stylesheet" href="assets/motion.css">
+<link rel="stylesheet" href="assets/tour.css">
 </head>
 <body>
 <div class="layout">
@@ -12,37 +17,76 @@
   <main class="main">
     <div class="page-head"><h2><span class="no">01</span>总览</h2></div>
     <div class="filterbar" id="filter-bar"></div>
-    <div class="banner" id="banner-01"></div>
-    <div class="kpis">
-      <div class="kpi"><b><i id="kpi-n">—</i><u>家</u></b><span>样本博物馆</span></div>
-      <div class="kpi"><b><i id="kpi-p">—</i><u>个</u></b><span>覆盖省份</span></div>
-      <div class="kpi"><b><i id="kpi-v">—</i><u>万人次</u></b><span>2025 年总参观量</span></div>
-      <div class="kpi"><b><i id="kpi-g">—</i><u>家</u></b><span>一级博物馆</span></div>
-    </div>
-    <div class="grid-map">
-    <div class="card">
-      <h3>省级地图 · <span data-cnt="{n} 家|当前 {n} 家">42 家</span>博物馆分布</h3>
-      <div class="seg" id="map-switch">
-        <button class="on" data-m="visits">参观量</button>
-        <button data-m="collections">馆均藏品</button>
-        <button data-m="grade1">一级馆数</button>
+    <div class="modnav" id="steps"></div>
+    <div class="banner" id="banner-01" hidden></div>
+    <section class="sect" id="s-1">
+      <div class="sect-hd"><b>1</b><span class="sect-t">总量</span><em>四个 KPI</em><i></i></div>
+      <div class="kpi-box">
+        <div class="kpis" id="c-kpi">
+          <div class="kpi"><b><i id="kpi-n">—</i><u>家</u></b><span>样本博物馆</span></div>
+          <div class="kpi"><b><i id="kpi-p">—</i><u>个</u></b><span>覆盖省份</span></div>
+          <div class="kpi"><b><i id="kpi-v">—</i><u>万人次</u></b><span>2025 年总参观量</span></div>
+          <div class="kpi"><b><i id="kpi-g">—</i><u>家</u></b><span>一级博物馆</span></div>
+        </div>
+        <div class="core-strip" id="core-strip" aria-live="polite"></div>
       </div>
-      <div class="chart map-chart" id="map"></div>
+    </section>
+    <section class="sect" id="s-2">
+      <div class="sect-hd"><b>2</b><span class="sect-t">分布</span><em>省级地图</em><i></i></div>
+    <div class="card core" id="c-map">
+      <h3 data-help="map">省级地图 · <span data-cnt="{n} 家|当前 {n} 家">42 家</span>博物馆分布</h3>
+      <div class="map-ctrl">
+        <div class="seg" id="map-switch">
+          <span class="seg-lab">着色</span>
+          <button class="on" data-m="visits">参观量</button>
+          <button data-m="collections">馆均藏品</button>
+          <button data-m="grade1">一级馆数</button>
+        </div>
+      </div>
+      <p class="m3d-hint" id="m3d-hint" hidden></p>
+      <!-- 3D 地图的科技底纹（暖金，不用蓝调）：作为地图画布的兄弟层垫在下面，全流域 / 单省共用；
+           ECharts 初始化时会清空画布容器，所以底纹不能放在 #map 里面 -->
+      <div class="map-wrap">
+        <div class="map-bg" aria-hidden="true">
+          <i class="mb-aurora"></i>
+          <i class="mb-grid"></i>
+          <i class="mb-floor"></i>
+          <i class="mb-stars"></i>
+          <i class="mb-rings"><b></b><b></b><b></b><b></b></i>
+          <i class="mb-sweep"></i>
+          <i class="mb-scan"></i>
+          <i class="mb-corners"></i>
+        </div>
+        <div class="chart map-chart" id="map"></div>
+      </div>
       <div class="map-legend" id="map-legend"></div>
-      <div class="note" id="n-map"></div>
     </div>
-      <div class="card"><h3>馆级排名 Top 15<span data-cnt="（{n} 家）|（当前 {n} 家）">（42 家）</span></h3><div class="chart top15-chart" id="top15"></div><div class="note" id="n-top15"></div></div>
-    </div>
-    <div class="card"><h3>质量等级 × 免费开放结构</h3><div class="chart sm" id="grade-free"></div><div class="note" id="n-grade-free"></div></div>
+    </section>
+    <section class="sect" id="s-3">
+      <div class="sect-hd"><b>3</b><span class="sect-t">结构</span><em>馆级排名与质量等级</em><i></i></div>
+      <div class="grid-rank">
+      <div class="card" id="c-top"><h3 data-help="top15">馆级排名 Top 15<span data-cnt="（{n} 家）|（当前 {n} 家）">（42 家）</span></h3><div class="chart top15-chart" id="top15"></div><div class="note" id="n-top15"></div></div>
+      <div class="card" id="c-grade"><h3 data-help="gradefree">质量等级 × 免费开放结构</h3><div class="chart sm" id="grade-free"></div><div class="note" id="n-grade-free"></div></div>
+      </div>
+    </section>
   </main>
 </div>
 <div id="modal-root"></div>
 <script src="data/data.js"></script>
+<script src="assets/geo/huanghe_river.js"></script>
+<script src="assets/geo/prov.js"></script>
 <script src="assets/app.js"></script>
+<script src="assets/museum3d.js"></script>
 <script src="assets/compare.js"></script>
+<script src="assets/tour.js"></script>
 <script>
 const A = App;
 let mapMode = 'visits';
+/* 地图只保留 3D 立体视图（2D 切换入口已移除；2D 绘制函数保留作备份，不再启用；改前整份备份在 _待发布/_导览改版与仅3D前_1220/） */
+let mapView = '3d';
+let glState = 'idle';
+const glCbs = [];
+let _webglOk = null;
 const MAP_META = {
   visits: { label: '总参观量', unit: '万人次' },
   collections: { label: '馆均藏品', unit: '件' },
@@ -51,6 +95,30 @@ const MAP_META = {
 /* 五级色阶：分位数断点。线性归一化会被陕西/山东等极值压平，其余省糊成一片同色 */
 const RAMP = ['#EFDDBB', '#E2C68F', '#C9A063', '#A2764A', '#75502C'];
 const RAMP_T = ['#4A3826', '#4A3826', '#FFFCF3', '#FFFCF3', '#FFFCF3'];
+/* 3D 视图换深底暖金色板（参考例图）：低值深棕、高值亮金，与深色卡片底呼应；2D 仍用上面的浅底色阶 */
+const RAMP_D = ['#3F2C1C', '#5A3F27', '#765334', '#94683F', '#B68A55'];
+const CITY_FILL = ['#D9C49A', '#C79D5D', '#AD7C41', '#8B5B31'];
+const CITY_FILL_D = ['#463122', '#644832', '#85613E', '#AB8253'];
+/* 3D 画布底色：改为画布透明 + 卡片内 CSS 暖金科技底纹（深棕径向底 + 金晕 + 细点阵 + 同心环 + 缓慢旋转的刻度光弧，见 ui.css §29）。
+   旧的三色径向渐变保留作备份，不再启用；不要用蓝调。 */
+const BG3D = { type: 'radial', x: .5, y: .42, r: .78,
+  colorStops: [{ offset: 0, color: '#3E2C1C' }, { offset: .55, color: '#2C1F15' }, { offset: 1, color: '#1C130C' }] };
+/* 3D 点位抬升：scatter3D 的符号以数据点为圆心，贴在 z=0 地表时下半截会被地形裁掉（图钉只剩半圆、馆点成半圆）。
+   geo3D 只在数据带 z 时建 altitudeAxis，并把 z 的 [min, max] 线性映射到 [0, boxHeight - regionHeight]，
+   所以抬高 boxHeight 留出空中高度，再给每个点按「自身半径 + 间隙」定 z（配合 __altAnchor 钉住 0 和 1 两端），
+   就能把符号整颗托出地表；屏幕抬升量按基线画布高度 520px 折算，窄屏自动按比例放大高度轴。 */
+const PIN_SIZE3D = 26;      // 省份图钉直径（px）
+const ALL_LIFT_PX = 16.5;   // 全流域 z=1 的屏幕抬升：图钉半高 13 + 3.5 间隙
+const PROV_LIFT_PX = 20;    // 单省 z=1 的屏幕抬升：最大馆点半径 11 + 间隙
+const ALT_ALL = 3.6;        // 全流域 boxHeight - regionHeight（世界单位，88 距离下约 4.6px/单位，z=1 ≈ 16.5px）
+const ALT_PROV = 2.5;       // 单省 boxHeight - regionHeight（世界单位，62 距离下约 8.0px/单位，z=1 ≈ 20px）
+/* 光柱高度轴放大：把高度轴整体拉高 K 倍（z=1 从 16.5 / 20px 变成约 70px），馆点/图钉/黄河的 z 同除 K 以保持原有抬升量不变，
+   腾出来的顶部空间用来画馆点金色光束（见 beamSeries）。全流域与单省共用同一套做法。 */
+const BEAM_K_ALL = 4.2;
+const BEAM_K_PROV = 6.0;    // 单省馆名药丸贴在馆点正上方，光柱要更高才能从标签上方露出（约 105px）
+/* 黄河干流：真实河道中心线（Natural Earth 1:10m，WGS84，536 个节点；来源与处理见 assets/geo/huanghe_river.js 头注）。
+   2D 折线与 3D 水带共用；单省视图由 clipRiver 按省界裁剪成省内河段。 */
+const RIVER = window.HUANGHE_RIVER || [];
 function breaksOf(vals) {
   const s = vals.slice().sort((a, b) => a - b), n = s.length, out = [];
   for (let i = 1; i <= 4; i++) out.push(s[Math.max(0, Math.min(n - 1, Math.ceil(n * i / 5) - 1))]);
@@ -58,19 +126,53 @@ function breaksOf(vals) {
 }
 function clsOf(v, br) { let k = 0; for (const b of br) if (v >= b) k++; return Math.min(k, RAMP.length - 1); }
 function fmtC(v) { return v >= 10000 ? (v / 10000).toFixed(1) + '万' : (Math.abs(v) >= 100 ? Math.round(v) : (+v).toFixed(1)); }
-function legendHtml(br, meta) {
+function legendHtml(br, meta, gold, ramp) {
+  const RP = ramp || RAMP;
   const items = [];
-  for (let k = 0; k < RAMP.length; k++) {
+  for (let k = 0; k < RP.length; k++) {
     let lab;
     if (k === 0) lab = '＜' + fmtC(br[0]);
     else if (k >= br.length) lab = '≥ ' + fmtC(br[br.length - 1]);
     else lab = fmtC(br[k - 1]) + '–' + fmtC(br[k]);
-    items.push('<span><i style="background:' + RAMP[k] + '"></i>' + lab + '</span>');
+    items.push('<span><i style="background:' + RP[k] + '"></i>' + lab + '</span>');
   }
-  return '<em>' + meta.label + '（' + meta.unit + '，五级分位）</em>' + items.join('');
+  return '<em>' + meta.label + '（' + meta.unit + '，五级分位）</em>' + items.join('') +
+    '<span class="lg-river' + (gold ? ' lg-gold' : '') + '"><i></i>' + (gold ? '黄河干流（蓝色水带·金点流动）' : '黄河干流') + '</span>';
 }
 
-A.boot(0, () => A.ensureEcharts(render));
+A.steps([
+  { t: '总量', d: '四个 KPI', to: 's-1' },
+  { t: '分布', d: '省级地图', to: 's-2' },
+  { t: '结构', d: '馆级排名 × 等级开放', to: 's-3' }
+]);
+A.cardHelp({
+  map: { t: '省级地图（3D）', items: [
+    '颜色越亮数值越高；着色指标用上方按钮切换（参观量合计、馆均藏品、一级馆数）。',
+    '拖动旋转、滚轮缩放、右键平移；点击金色省份标记进入该省地市 3D 地图，点「← 返回全流域」返回。',
+    '点击馆点查看详情；底图为省级行政区划边界（阿里 DataV），黄河干流为 Natural Earth 1:10m 河道。'
+  ] },
+  top15: { t: '馆级排名 Top 15', items: [
+    '按 2025 年到访量降序取前 15 家，条形左端的圆形数字为名次。',
+    '条形长度为万人次，点击条形或馆名打开单馆详情。',
+    '筛选省份或搜索后，按当前命中的馆重新排序。'
+  ] },
+  gradefree: { t: '等级 × 免费开放结构', items: [
+    '横轴为四个质量等级，柱体按免费、收费两段堆叠。',
+    '柱顶数字为该等级馆数，点击柱体列出这一级的全部馆名与关键指标。',
+    '免费与收费以是否纳入免费开放名单为准（free_num 字段）。'
+  ] }
+});
+/* 触屏：单指留给页面上下滚动，双指才交给 3D 地图旋转 / 缩放，避免滑页面时地图跟着乱转 */
+(function () {
+  const el = document.getElementById('map');
+  if (!el) return;
+  ['touchstart', 'touchmove'].forEach(function (t) {
+    el.addEventListener(t, function (e) { if (e.touches && e.touches.length < 2) e.stopPropagation(); }, true);
+  });
+})();
+A.boot(0, () => A.ensureEcharts(render)).then(function () {
+  if (window.Tour) Tour.auto();   /* 首访自动播一次导览；?tour=1 强制重播 */
+});
 A.on('filter', () => A.ensureEcharts(render));
 A.on('highlight', () => A.ensureEcharts(render));
 document.getElementById('map-switch').addEventListener('click', e => {
@@ -79,46 +181,62 @@ document.getElementById('map-switch').addEventListener('click', e => {
   document.querySelectorAll('#map-switch button').forEach(x => x.classList.toggle('on', x === b));
   A.ensureEcharts(renderMap);
 });
-function render() { A.syncCounts(); renderBanner(); renderKpi(); renderMap(); renderTop15(); renderGradeFree(); }
+function render() { A.syncCounts(); renderBanner(); renderKpi(); renderCoreStrip(); renderMap(); renderTop15(); renderGradeFree(); }
 
-/* 首屏一句话结论：跟随筛选现算，筛选到单省时改口径，避免"42 家"与筛选结果矛盾 */
+/* 核心发现条：把 04 的结论前置到 01 首屏（数字全部来自 A.buildFacts，随筛选同步） */
+function renderCoreStrip() {
+  const box = document.getElementById('core-strip');
+  if (!box || !A.buildFacts) return;
+  const f = A.buildFacts();
+  const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  if (!f.scope.n) {
+    box.innerHTML = '<span class="cs-tag">核心发现</span><span class="cs-main cs-muted">当前筛选下没有样本馆，点顶部「一键清除」查看全样本结论。</span>';
+    return;
+  }
+  if (f.scope.full) {
+    box.innerHTML =
+      '<span class="cs-tag">核心发现</span>' +
+      '<span class="cs-main">' + f.scope.n + ' 家样本馆中 <b>' + f.mismatch.total + ' 家</b>供需错配：补供给 <b>' + f.mismatch.supply + '</b> 家 · 盘活 <b>' + f.mismatch.activate + '</b> 家</span>' +
+      '<span class="cs-sub">疫后 <b>' + f.recovery.above + '</b> 家超 2019 年 · <b>' + f.recovery.below + '</b> 家未恢复</span>' +
+      '<a class="cs-go" href="gap.html">查看错配名单 →</a>' +
+      '<button type="button" class="cs-q" id="cs-q" title="核心发现怎么来的" aria-label="核心发现怎么来的">?</button>';
+  } else {
+    box.innerHTML =
+      '<span class="cs-tag">核心发现</span>' +
+      '<span class="cs-main">' + esc(f.scope.label) + ' ' + f.scope.n + ' 家中 <b>' + f.mismatch.total + ' 家</b>错配：补供给 <b>' + f.mismatch.supply + '</b> 家 · 盘活 <b>' + f.mismatch.activate + '</b> 家</span>' +
+      '<span class="cs-sub">分界取 42 家中位数 · 全样本 14 家错配（7 / 7）</span>' +
+      '<a class="cs-go" href="gap.html">查看错配名单 →</a>' +
+      '<button type="button" class="cs-q" id="cs-q" title="核心发现怎么来的" aria-label="核心发现怎么来的">?</button>';
+  }
+}
+/* 「核心发现」口径与四类处置方向：四类动作库 A.ACTIONS 在 01 的入口 */
+document.getElementById('core-strip').addEventListener('click', e => {
+  if (!e.target.closest || !e.target.closest('.cs-q')) return;
+  const f = A.buildFacts({ province: '全部', q: '' });
+  const A4 = A.ACTIONS;
+  const items = [
+    '口径：2025 年截面，以 42 家全样本的藏品数中位（' + A.factNum(f.medians.collections, '件') + '）与年到访量中位（' + A.factNum(f.medians.visits, '万人次') + '）为界，把每家馆划入四个象限；分界线不随筛选变化。',
+    '① 补供给（' + f.quadrants.supply.count + ' 家）· 藏品低于中位、到访高于中位：' + A4.supply.tag + '。' + A4.supply.actions[0] + '。',
+    '② 匹配良好（' + f.quadrants.matched.count + ' 家）· 藏品与到访都高于中位：' + A4.matched.tag + '。' + A4.matched.actions[0] + '。',
+    '③ 双低（' + f.quadrants.low.count + ' 家）· 藏品与到访都低于中位：' + A4.low.tag + '。' + A4.low.actions[0] + '。',
+    '④ 盘活存量（' + f.quadrants.activate.count + ' 家）· 藏品高于中位、到访低于中位：' + A4.activate.tag + '。' + A4.activate.actions[0] + '。',
+    '以上为描述性诊断（' + A.DECL + '）；建议为方向参考，不涉及具体政策与金额，落实前需结合馆情调研核实。'
+  ];
+  A.showHelpBox('核心发现 · 四类处置方向', items, '', true);
+});
+
+/* 只在筛选/搜索无结果时提示；有数据时不占版面（常态结论由 KPI 与图表直接给出） */
 function renderBanner() {
   const box = document.getElementById('banner-01');
   if (!box) return;
   const ms = A.filtered();
-  const year = A.state.year;
-  const allTot = A.museums.reduce((s, m) => s + (A.cur(m).visits || 0), 0);
-
-  if (!ms.length) {
-    box.innerHTML = '<b>当前筛选下无样本馆：</b>' + A.short(A.state.province) + ' 在 ' + year +
-      ' 年没有样本记录。点「一键清除」回到 42 家全量。';
-    return;
-  }
-
-  const tot = ms.reduce((s, m) => s + (A.cur(m).visits || 0), 0);
-  const byP = {};
-  ms.forEach(m => {
-    const y = A.cur(m);
-    byP[m.province] = byP[m.province] || { v: 0, n: 0 };
-    byP[m.province].v += (y.visits || 0); byP[m.province].n++;
-  });
-  const arr = Object.keys(byP).map(k => ({ k, v: byP[k].v, n: byP[k].n })).sort((a, b) => b.v - a.v);
-
-  // 已筛到单个省：不再做"省与省对比"，改为省内口径 + 占全量比重
-  if (arr.length === 1) {
-    const p = arr[0];
-    box.innerHTML = '<b>当前筛选：</b>' + A.short(p.k) + ' · ' + p.n + ' 家馆，' + year +
-      ' 年共接待 <b>' + A.fmt1(tot) + '</b> 万人次，馆均 <b>' + A.fmt1(tot / p.n) + '</b> 万；占 42 家全量（' +
-      A.fmt1(allTot) + ' 万人次）的 <b>' + (tot / allTot * 100).toFixed(1) + '%</b>。';
-    return;
-  }
-
-  const hi = arr[0], lo = arr[arr.length - 1];
-  const sameN = hi.n === lo.n;
-  box.innerHTML = '<b>一句话看格局：</b>' + year + ' 年 ' + ms.length + ' 家馆共接待 <b>' + A.fmt1(tot) + '</b> 万人次，馆均 ' +
-    A.fmt1(tot / ms.length) + ' 万；<b>' + A.short(hi.k) + '</b> ' + hi.n + ' 家馆占 ' +
-    (hi.v / tot * 100).toFixed(1) + '%，<b>' + A.short(lo.k) + '</b> ' + lo.n + ' 家仅占 ' +
-    (lo.v / tot * 100).toFixed(1) + '%' + (sameN ? '——<b>馆数相同、总量差 ' + (hi.v / lo.v).toFixed(1) + ' 倍</b>，差距来自单馆规模而非馆数。' : '。');
+  if (ms.length) { box.hidden = true; box.innerHTML = ''; return; }
+  const q = (A.state.q || '').trim();
+  const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  box.hidden = false;
+  box.innerHTML = q
+    ? '没有匹配「' + esc(q) + '」的馆。当前省份下共 ' + A.filteredProv().length + ' 家，可更换关键词或清除搜索词。'
+    : '当前筛选下无样本馆：' + A.short(A.state.province) + ' 在 ' + A.state.year + ' 年没有记录，点「一键清除」返回 42 家全量。';
 }
 
 function renderKpi() {
@@ -126,7 +244,8 @@ function renderKpi() {
   // 四张卡统一走当前筛选口径（全样本时即为 42 / 9，与海报一致）
   document.getElementById('kpi-n').textContent = ms.length;
   document.getElementById('kpi-p').textContent = new Set(ms.map(m => m.province)).size;
-  document.getElementById('kpi-v').textContent = A.fmt1(ms.reduce((s, m) => s + (A.cur(m).visits || 0), 0));
+  document.getElementById('kpi-v').textContent = ms.length
+    ? A.fmt1(ms.reduce((s, m) => s + (A.cur(m).visits || 0), 0)) : '—';
   document.getElementById('kpi-g').textContent = ms.filter(m => m.grade === '一级').length;
 }
 
@@ -141,7 +260,15 @@ function mapData() {
     return { name: pf, value: +v.toFixed(1), n: ms.length };
   });
 }
-function renderMap() {
+/* 2D 地图铺满系数：layoutSize 百分比相对画布短边；取「宽度 90%」与「高度 92%（九省外接框宽高比≈1.34）」的较小者，
+   使地图在整行宽卡片里尽量大、窄屏也不横向溢出 */
+function mapLayoutSize() {
+  const el = document.getElementById('map');
+  const W = (el && el.clientWidth) || 620, H = (el && el.clientHeight) || 520;
+  return Math.round(Math.min(W * 0.9, H * 1.344 * 0.92) / Math.min(W, H) * 100) + '%';
+}
+function renderMap2D() {
+  setMapDark(false);
   const meta = MAP_META[mapMode];
   const data = mapData();                       // 当前筛选下有样本的省
   const br = breaksOf(data.map(d => d.value));
@@ -185,28 +312,34 @@ function renderMap() {
   const hl = A.hlOf(pts0.map(x => x.name));
   const pts = pts0.map(x => Object.assign({}, x, { itemStyle: { opacity: hl && x.name !== hl ? .15 : .9 } }));
 
-  if (!A._geoReg) { echarts.registerMap('huanghe9', A.geo); A._geoReg = true; }
+  /* 地图注册存在全局注册表里，实例 dispose 后这里读不到（ECharts 5.5 实测 getMap 返回空），
+     所以每次绘制都确认一次：缺了就补注册，否则缩放重建会抛 "reading 'regions'" 并让整页图表中断 */
+  if (typeof echarts.getMap !== 'function' || !echarts.getMap('huanghe9')) {
+    echarts.registerMap('huanghe9', A.geo); A._geoReg = true;
+  }
 
   const c = A.set('map', {
+    /* 地图不做入场动画：地理画布在打印取快照前重绘会整幅空白，静态对地图也无损失 */
+    animation: false,
     // 等比：layoutCenter + layoutSize 让地图在正方形内等比缩放，容器怎么拖都不会压扁变形
     geo: { map: 'huanghe9', roam: false, silent: true, aspectScale: 1,
-      layoutCenter: ['50%', '50%'], layoutSize: '108%',
+      layoutCenter: ['50%', '50%'], layoutSize: mapLayoutSize(),
       itemStyle: { areaColor: 'transparent', borderColor: 'transparent' },
       regions: rows.map(r => ({ name: r.name, itemStyle: r.itemStyle, label: r.label })) },
     tooltip: { trigger: 'item', formatter: p => {
       if (p.seriesType === 'map') {
         const d = byName[p.name];
         if (!d) return '<b>' + A.short(p.name) + '</b><br><span style="color:#B04A3A">当前筛选下无样本馆</span>' +
-          '<br><span style="font-size:10px;color:#8A7B62">点击可切换到该省份</span>';
+          '<br><span style="font-size:12px;color:#6E6049">点击可切换到该省份</span>';
         return '<b>' + A.short(p.name) + '</b><br>' + meta.label + '：' + A.fmt1(p.value) + ' ' + meta.unit +
-          '<br>样本馆数：' + d.n + ' 家<br><span style="font-size:10px;color:#8A7B62">点击省份交叉筛选｜' + A.SOURCE + '</span>';
+          '<br>样本馆数：' + d.n + ' 家<br><span style="font-size:12px;color:#6E6049">点击省份交叉筛选</span>';
       }
-      return '<b>' + p.data.name + '</b><br>年参观量：' + A.fmt1(p.data.v) + ' 万人次（' + A.short(p.data.p) + '）<br><span style="font-size:10px;color:#8A7B62">点击圆点查看馆详情｜' + A.SOURCE + '</span>';
+      return '<b>' + p.data.name + '</b><br>年参观量：' + A.fmt1(p.data.v) + ' 万人次（' + A.short(p.data.p) + '）<br><span style="font-size:12px;color:#6E6049">点击圆点查看馆详情</span>';
     } },
     graphic: data.length ? [] : [{
       type: 'text', left: 'center', top: 'middle', silent: true,
       style: { text: (sel === '全部' ? '暂无数据' : A.short(sel) + ' 暂无样本馆') + '\n点地图其他省份，或「一键清除」返回全量',
-        fill: '#8A7B62', fontSize: 13, lineHeight: 24, textAlign: 'center' }
+        fill: '#6E6049', fontSize: 13, lineHeight: 24, textAlign: 'center' }
     }],
     series: [
       { name: meta.label, type: 'map', geoIndex: 0,
@@ -216,7 +349,13 @@ function renderMap() {
         selectedMode: 'single' },
       { type: 'scatter', coordinateSystem: 'geo', geoIndex: 0, z: 5, data: pts,
         symbolSize: d => Math.max(6, Math.min(28, 6 + Math.sqrt(d.v || 0) * 1.05)),
-        itemStyle: { color: '#B04A3A', opacity: .9, borderColor: '#FFFDF6', borderWidth: .8 } }
+        itemStyle: { color: '#B04A3A', opacity: .9, borderColor: '#FFFDF6', borderWidth: .8 } },
+      /* 黄河干流：画在地图之上、馆点之下，让「流域」这件事一眼可见 */
+      { name: '黄河干流', type: 'lines', coordinateSystem: 'geo', geoIndex: 0, z: 4, silent: true,
+        polyline: true, smooth: .28, tooltip: { show: false },
+        data: [{ coords: RIVER, name: '黄河干流' }],
+        lineStyle: { color: '#3F7F8F', width: 2.8, opacity: .92, cap: 'round', join: 'round',
+          shadowColor: 'rgba(63,127,143,.55)', shadowBlur: 8 } }
     ]
   }, true);
 
@@ -236,31 +375,780 @@ function renderMap() {
   const cntTxt = pts.length === A.museums.length ? '42 家馆' : '当前筛选 ' + pts.length + ' 家馆';
   const lg = document.getElementById('map-legend');
   if (lg) lg.innerHTML = legendHtml(br, meta);
-  A.note('n-map', A.noteHtml('点位：' + cntTxt + '（经纬度 GCJ-02），点大小=年参观量；点圆点下钻馆详情，点省份交叉筛选，点空白取消高亮',
-    '地图按经纬度等比缩放；色阶为五级分位，非等距数值。2020—2022 疫情期参观量断崖下降'));
+  A.note('n-map', A.noteHtml('点位为' + cntTxt + '（经纬度 GCJ-02），圆点大小对应年参观量；青色线为黄河干流',
+    '底图为省级行政区划边界（阿里 DataV，GCJ-02），按经纬度等比缩放；色阶为五级分位，非等距数值；黄河干流采用 Natural Earth 1:10m 河道中心线（公共领域，WGS84，按 0.01° 抽稀），与底图坐标系差异 <0.006°（图面尺度不可见）'));
 }
 
+/* ================= 01 地图 3D 视图（geo3D + scatter3D + lines3D，ECharts GL） =================
+   与 2D 共用同一份 mapData()：着色指标、五级色阶、黄河干流、42 家馆点位全部同口径。
+   全流域视图：九省立体版图 + 金色省份标记（药丸标签「省名 当前指标值」，点击进入该省）+ 馆级圆点 + 金色流动黄河。
+   单省视图：点击省份标记（或顶部省份筛选）后，底图换成该省地市级边界（assets/geo/prov.js，阿里 DataV），
+   各市按落在市内的样本馆数着色，并在馆点上方标出该省每一家样本馆的名称；「← 返回全流域」回到九省版图。
+   交互限制：ECharts GL 的 geo3D 区域本身不派发点击，省份切换靠可点击的 scatter3D 省份标记；
+   所有标签显式 distance:0 —— 有 scatter3D 高度维时 geo3D 会建高度轴，默认 distance=2 会被换算成
+   几十个单位的抬升，标签整排飞到画布顶部（本次实测踩到，写在这里免得再踩）。
+   视角只在重建实例时给默认值；筛选 / 高亮 / 换着色指标都只做局部更新，不打断用户拖到的角度。 */
+let map3dProv = null;     // 当前 3D 实例对应的省份（'全部' 或省全称）；不一致时重建实例
+let mapLabelSeq = 0;       // 单省 3D 标签避让的请求序号（异步重排时丢弃过期回调）
+let _geoCtr = null;       // 省全称 → [lon, lat]（GeoJSON properties.centroid/center），懒加载
+/* 九省几何中心挨得近（甘肃/宁夏/陕西/山西/河南在中东部扎堆），标签按省错开方位，避免药丸标签叠在一起 */
+const PIN_POS = { '青海省': 'left', '甘肃省': 'left', '四川省': 'bottom', '宁夏回族自治区': 'top',
+  '内蒙古自治区': 'top', '陕西省': 'bottom', '山西省': 'right', '河南省': 'bottom', '山东省': 'right' };
+
+function mapFmt3d(v) {
+  if (v >= 10000) return (v / 10000).toFixed(1).replace(/\.0$/, '') + '万';
+  if (Math.abs(v) >= 100) return String(Math.round(v));
+  return String(+v.toFixed(1));
+}
+function geomCentroid(geom) {   // 面积加权质心（鞋带公式，外环为主）——DataV 的 center 是省会坐标，不能用
+  const polys = polysOf(geom); let sx = 0, sy = 0, sa = 0;
+  polys.forEach(poly => {
+    const ring = poly[0]; if (!ring || ring.length < 4) return;
+    let a = 0, cx = 0, cy = 0;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const xi = ring[i][0], yi = ring[i][1], xj = ring[j][0], yj = ring[j][1], f = xi * yj - xj * yi;
+      a += f; cx += (xi + xj) * f; cy += (yi + yj) * f;
+    }
+    a /= 2; if (Math.abs(a) < 1e-9) return;
+    cx /= 6 * a; cy /= 6 * a; const w = Math.abs(a);
+    sx += cx * w; sy += cy * w; sa += w;
+  });
+  return sa ? [sx / sa, sy / sa] : null;
+}
+function geoCenter(nm) {
+  if (!_geoCtr) {
+    _geoCtr = {};
+    ((A.geo && A.geo.features) || []).forEach(f => {
+      const pr = f.properties || {}, c = geomCentroid(f.geometry) || pr.centroid || pr.center;
+      if (pr.name && c) _geoCtr[pr.name] = c;
+    });
+  }
+  return _geoCtr[nm] || null;
+}
+/* 全流域 3D 底图：把 9 个省级文件的全部地市合成一张 FeatureCollection（运行时拼，不另存数据），
+   全流域版图因此也有地市级分区（参考图里的「分层立体地图」观感），每市继承所在省的五级色阶颜色 */
+function basinGeo() {
+  if (window.__basinGeo) return window.__basinGeo;
+  const feats = [];
+  Object.keys(window.PROV_ADCODE || {}).forEach(nm => {
+    const code = window.PROV_ADCODE[nm], g = window.PROV_GEO && window.PROV_GEO[code];
+    if (!g || !g.features) return;
+    g.features.forEach(f => feats.push({ type: 'Feature',
+      properties: { name: f.properties.name, province: nm, adcode: f.properties.adcode }, geometry: f.geometry }));
+  });
+  window.__basinGeo = feats.length ? { type: 'FeatureCollection', features: feats } : null;
+  return window.__basinGeo;
+}
+function cityShort(nm) {
+  return String(nm || '')
+    .replace(/(市|地区|盟)$/, '')
+    .replace(/(?:(?:蒙古族|藏族|羌族|回族|彝族|哈萨克族|土族|撒拉族|东乡族|保安族|裕固族|白族)+)?自治州$/, '');
+}
+/* 单省 3D 市州标签：市写全称（西宁市），自治州写「简称 + 州」（玉树州、海南州、黄南州）。
+   简称不能只写「海南」——青海海南藏族自治州位于青海湖以南，写「海南」会被误认成海南省 */
+function cityTag(nm) {
+  const s = String(nm || '');
+  if (/自治州$/.test(s)) return cityShort(s) + '州';
+  if (/地区$/.test(s)) return cityShort(s) + '地区';
+  if (/盟$/.test(s)) return cityShort(s) + '盟';
+  return s;
+}
+/* ---------- 点在多边形内 / 点到边界距离（省界裁剪黄河、「馆落在哪个市」判定用） ---------- */
+function inRing(x, y, ring) {
+  let ins = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const xi = ring[i][0], yi = ring[i][1], xj = ring[j][0], yj = ring[j][1];
+    if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) ins = !ins;
+  }
+  return ins;
+}
+function inPolys(x, y, polys) {
+  for (const poly of polys) {
+    if (!inRing(x, y, poly[0])) continue;
+    let hole = false;
+    for (let k = 1; k < poly.length; k++) if (inRing(x, y, poly[k])) { hole = true; break; }
+    if (!hole) return true;
+  }
+  return false;
+}
+function segDist(px, py, ax, ay, bx, by) {
+  const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy;
+  let t = L ? ((px - ax) * dx + (py - ay) * dy) / L : 0;
+  t = Math.max(0, Math.min(1, t));
+  const qx = ax + dx * t - px, qy = ay + dy * t - py;
+  return Math.sqrt(qx * qx + qy * qy);
+}
+function nearPolys(x, y, polys, tol) {
+  for (const poly of polys) for (const ring of poly) for (let i = 1; i < ring.length; i++) {
+    if (segDist(x, y, ring[i - 1][0], ring[i - 1][1], ring[i][0], ring[i][1]) < tol) return true;
+  }
+  return false;
+}
+function polysOf(geom) {
+  if (!geom) return [];
+  if (geom.type === 'Polygon') return [geom.coordinates];
+  if (geom.type === 'MultiPolygon') return geom.coordinates;
+  return [];
+}
+function geoBBox(feat) {
+  if (!feat || !feat.geometry) return null;
+  let x0 = 180, y0 = 90, x1 = -180, y1 = -90;
+  (function walk(c) {
+    if (typeof c[0] === 'number') {
+      if (c[0] < x0) x0 = c[0]; if (c[0] > x1) x1 = c[0];
+      if (c[1] < y0) y0 = c[1]; if (c[1] > y1) y1 = c[1]; return;
+    }
+    c.forEach(walk);
+  })(feat.geometry.coordinates);
+  return [x0, y0, x1, y1];
+}
+/* 按省界把黄河干流裁成若干连续河段：沿节点每 0.05° 加密，保留省内或距省界 ≤0.06°（省界河段，如晋陕峡谷）的点 */
+function clipRiver(prov) {
+  const ft = ((A.geo && A.geo.features) || []).filter(f => f.properties && f.properties.name === prov)[0];
+  const polys = ft ? polysOf(ft.geometry) : [];
+  if (!polys.length) return [];
+  const TOL = 0.06, STEP = 0.05, dens = [];
+  for (let i = 0; i < RIVER.length - 1; i++) {
+    const a = RIVER[i], b = RIVER[i + 1];
+    const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / STEP));
+    for (let k = 0; k < n; k++) dens.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]);
+  }
+  dens.push(RIVER[RIVER.length - 1]);
+  const runs = []; let cur = [];
+  dens.forEach(pt => {
+    if (inPolys(pt[0], pt[1], polys) || nearPolys(pt[0], pt[1], polys, TOL)) cur.push([pt[0], pt[1], 1]);
+    else { if (cur.length > 1) runs.push(cur); cur = []; }
+  });
+  if (cur.length > 1) runs.push(cur);
+  return runs;
+}
+function hasWebGL() {
+  if (_webglOk !== null) return _webglOk;
+  try {
+    const cv = document.createElement('canvas');
+    _webglOk = !!(window.WebGLRenderingContext && (cv.getContext('webgl') || cv.getContext('experimental-webgl')));
+  } catch (e) { _webglOk = false; }
+  return _webglOk;
+}
+function resetChart(domId) {
+  const c = A._charts[domId];
+  if (c && !c.isDisposed()) { try { c.dispose(); } catch (e) { } }
+  delete A._charts[domId]; delete A._opts[domId];
+}
+function ensureGL(cb) {
+  if (window.echarts && window['echarts-gl']) { glState = 'ready'; cb(true); return; }
+  if (glState === 'error') { cb(false); return; }
+  glCbs.push(cb);
+  if (glState === 'loading') return;
+  glState = 'loading';
+  A.ensureEcharts(function () {
+    if (window['echarts-gl']) { glState = 'ready'; glCbs.splice(0).forEach(f => f(true)); return; }
+    const sc = document.createElement('script');
+    sc.src = 'assets/vendor/echarts-gl.min.js';
+    sc.onload = function () { glState = window['echarts-gl'] ? 'ready' : 'error'; glCbs.splice(0).forEach(f => f(glState === 'ready')); };
+    sc.onerror = function () { glState = 'error'; glCbs.splice(0).forEach(f => f(false)); };
+    document.head.appendChild(sc);
+  });
+}
+/* 地图先用 3D 立体渲染：ECharts GL 按需懒加载（assets/vendor/echarts-gl.min.js），失败或无 WebGL 时给出提示 */
+function mapGlMessage(msg) {
+  resetChart('map');
+  const c = A._charts['map'];
+  const dom = document.getElementById('map');
+  if (dom) dom.innerHTML = '<div class="map-gl-msg">' + msg + '</div>';
+  const lg = document.getElementById('map-legend'); if (lg) lg.innerHTML = '';
+  const hint = document.getElementById('m3d-hint'); if (hint) hint.hidden = true;
+}
+/* 3D 下的省份切换：与 2D 点省份、顶部下拉走同一份状态（A.state.province），联动整页 */
+function setProvince3d(nxt) {
+  A.state.province = nxt;
+  A.save(); A.syncChips();
+  const s = document.getElementById('f-prov'); if (s) s.value = nxt;
+  A.emit('filter');
+  const n = A.filtered().length;
+  A.toast(nxt === '全部' ? '已返回全流域 3D 视图' : (n ? '已切换到 ' + A.short(nxt) + ' 3D 地图 · ' + n + ' 家馆' : A.short(nxt) + '：当前无样本馆'));
+}
+document.getElementById('m3d-hint').addEventListener('click', e => {
+  if (e.target.closest('#m3d-back')) setProvince3d('全部');
+});
+/* 窄屏画布更矮，像素/世界单位按比例变小：把高度轴同步放大，保证屏幕抬升量（px）不变 */
+function liftAlt(base) {
+  const el = document.getElementById('map');
+  const h = el && el.clientHeight ? el.clientHeight : 520;
+  return base * 520 / Math.max(220, h);
+}
+/* 用两个透明 1px 锚点把高度轴的数据范围钉死在 [0, 1]，各点 z 才对应确定的像素抬升（否则轴按 dataMin/dataMax 自适应） */
+function altAnchorSeries(lon, lat) {
+  return { name: '__altAnchor', type: 'scatter3D', coordinateSystem: 'geo3D', silent: true, animation: false,
+    data: [{ value: [lon, lat, 0] }, { value: [lon, lat, 1] }],
+    symbolSize: 1, itemStyle: { opacity: 0 }, label: { show: false }, emphasis: { disabled: true } };
+}
+/* 馆点金色光束（全流域 / 单省共用）：每馆一根自馆点向上的暖金光柱，外层光晕 + 中层 + 亮芯三层线叠出光晕感，
+   每层分上下两段（上段更淡）形成由实到虚的衰减；色调沿用平台主题的棕金（不是例图的蓝）。
+   pts: [{ lon, lat, zBase, top }]，z 已按 BEAM_K 缩放（0~1，1 = 高度轴顶）；K 越大光柱在屏幕上越高。 */
+function beamSeries(pts, k) {
+  if (!pts || !pts.length) return [];
+  const segs = pts.map(p => {
+    const z0 = p.zBase, z1 = p.top == null ? 0.96 : p.top, zm = z0 + (z1 - z0) * .5;
+    return { lo: [[p.lon, p.lat, z0], [p.lon, p.lat, zm]], hi: [[p.lon, p.lat, zm], [p.lon, p.lat, z1]],
+             full: [[p.lon, p.lat, z0 - (z1 - z0) * .10], [p.lon, p.lat, z1]] };
+  });
+  const mk = (name, color, width, opacity, part) => ({
+    name: name, type: 'lines3D', coordinateSystem: 'geo3D', silent: true, animation: false,
+    lineStyle: { color: color, width: width, opacity: opacity },
+    data: segs.map(s => ({ coords: s[part] }))
+  });
+  /* 动效层：lines3D effect 由 GPU 驱动（与黄河金点同一机制），亮头连同拖尾沿光柱自馆点向上窜升；
+     三组周期 2.6 / 3.7 / 4.6 秒错开，光柱像被逐根点亮、持续往上生成。系统开了「减弱动效」时只留静态光柱。 */
+  let reduce = false;
+  try { reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { }
+  const flow = (name, head, trail, width, len, period, op, size) => ({
+    name: name, type: 'lines3D', coordinateSystem: 'geo3D', silent: true, animation: false,
+    lineStyle: { color: trail, width: .2, opacity: 0 },
+    data: segs.map(s => ({ coords: s.full })),
+    effect: { show: true, period: period, trailWidth: width, trailLength: len, constantSpeed: null,
+      trailColor: trail, trailOpacity: op, spotIntensity: 5,
+      color: head, symbol: 'circle', symbolSize: size, loop: true }
+  });
+  const out = [
+    mk('__beamHaloLo', '#FFAE4A', 7, .09, 'lo'),
+    mk('__beamHaloHi', '#FFAE4A', 7, .045, 'hi'),
+    mk('__beamMidLo', '#FFC15C', 3.2, .22, 'lo'),
+    mk('__beamMidHi', '#FFC15C', 3.2, .12, 'hi'),
+    mk('__beamCoreLo', '#FFE8B4', 1.3, .86, 'lo'),
+    mk('__beamCoreHi', '#FFE8B4', 1.3, .44, 'hi')
+  ];
+  if (!reduce) out.push(
+    flow('__beamFlowA', '#FFF8E2', '#FFD37A', 1.1, .36, 2.6, .9, 2.2),
+    flow('__beamFlowB', '#FFF1C6', '#FFC463', .75, .26, 3.7, .78, 1.6),
+    flow('__beamGlow', '#FFD084', '#FFB04C', 3, .22, 4.6, .38, 1)
+  );
+  return out;
+}
+/* 3D 深色卡片：只在 3D 立体视图给 #c-map 加 map-dark，2D 与打印回退浅色 */
+function setMapDark(on) {
+  const card = document.getElementById('c-map');
+  if (card) card.classList.toggle('map-dark', !!on);
+}
+/* 省界裁剪后的黄河：蓝色水带 + 沿岸流动的金色小光点（lines3D effect，GPU 动画，不占主线程）；z 为抬升量（0~1）。
+   返回两个系列：① 蓝色水带 + 主流光；② 透明细线只带第二组流光（周期/拖尾错开，两组光点在不同位置先后掠过，像零星金点闪烁流淌） */
+function riverSeries3d(runs, z) {
+  const zz = z == null ? 1 : z;
+  const coords = runs.map(r => ({ coords: r.map(p => [p[0], p[1], zz]) }));
+  const body = {
+    name: '黄河干流', type: 'lines3D', coordinateSystem: 'geo3D', polyline: true, silent: true,
+    data: coords,
+    lineStyle: { color: '#3F8FD2', width: 5, opacity: .95 },
+    effect: { show: true, period: 3.2, trailWidth: 5, trailLength: .10, constantSpeed: null,
+      trailColor: '#FFD24A', trailOpacity: 1, spotIntensity: 5,
+      color: '#FFE9A6', symbol: 'circle', symbolSize: 4.5, loop: true }
+  };
+  const glint = (name, period, trailWidth, trailLength, size, c1, c2) => ({
+    name: '__heGlint' + name, type: 'lines3D', coordinateSystem: 'geo3D', polyline: true, silent: true,
+    data: coords.map(d => ({ coords: d.coords })),
+    lineStyle: { color: '#3F8FD2', width: .2, opacity: 0 },
+    effect: { show: true, period: period, trailWidth: trailWidth, trailLength: trailLength, constantSpeed: null,
+      trailColor: c1, trailOpacity: 1, spotIntensity: 5,
+      color: c2, symbol: 'circle', symbolSize: size, loop: true }
+  });
+  /* 三组光点周期/拖尾各不相同，相位彼此错开 → 河面不同位置陆续有小金点闪过 */
+  return [
+    body,
+    glint('A', 5.1, 3.4, .06, 3.6, '#FFCB3D', '#FFF3C8'),
+    glint('B', 2.3, 2.4, .04, 2.6, '#FFD860', '#FFF6D8')
+  ];
+}
+/* 省份标记点击热区（全流域 3D）：ECharts GL 的 scatter3D 只按图钉轮廓拾取，药丸标签完全不响应、
+   图钉边缘也难命中（青海等小图钉常被说「不灵敏」）。这里用与渲染完全相同的相机投影做屏幕级命中：
+   ① 图钉：圆心半径 13px 外扩 9px（整颗图钉 + 周边都算）；② 药丸标签：按 formatter 文案估宽高、
+   按 PIN_POS 贴在 26px 外接框外侧（distance:0），四周再各放 5px 容差 → 标签整块可点。
+   点到馆点圆点（含 4px 容差）优先走展馆详情，不抢原点击逻辑。命中返回省名 / 'museum' / null。 */
+function map3dProvAt(c, x, y) {
+  if (mapView !== '3d' || map3dProv !== '全部' || A.state.province !== '全部') return null;
+  try {
+    const cs = c.getModel().getComponent('geo3D').coordinateSystem;
+    if (!cs || !cs.viewGL || !cs.viewGL.camera) return null;
+    const cam = cs.viewGL.camera, P = cam.projectionMatrix.array, V = cam.viewMatrix.array;
+    const mul = (a, b) => { const o = new Array(16); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { let t = 0; for (let k = 0; k < 4; k++) t += a[k * 4 + j] * b[i * 4 + k]; o[i * 4 + j] = t; } return o; };
+    const M = mul(P, V), W = c.getWidth(), H = c.getHeight();
+    /* geo3D 设了 left/top 后 WebGL 视口整体偏移（viewGL.viewport 原点在左下，换算成屏幕左上偏移）；投影要带视口原点和宽高，
+       否则命中区会整体错位（实测 5.8%/-7.5% 时偏 63/43px，看着就是「点不准」） */
+    const vp = cs.viewGL.viewport || null;
+    const vx = vp ? vp.x : 0, vy = vp ? (H - vp.y - vp.height) : 0, vw = vp ? vp.width : W, vh = vp ? vp.height : H;
+    const proj = (lon, lat, z) => {
+      const p = cs.dataToPoint([lon, lat, z]);
+      const px = M[0] * p[0] + M[4] * p[1] + M[8] * p[2] + M[12], py = M[1] * p[0] + M[5] * p[1] + M[9] * p[2] + M[13],
+        pw = M[3] * p[0] + M[7] * p[1] + M[11] * p[2] + M[15];
+      return [vx + (px / pw * .5 + .5) * vw, vy + (1 - (py / pw * .5 + .5)) * vh];
+    };
+    const opt = c.getOption();
+    const ms = (opt.series || []).find(s => s.name === '博物馆');
+    if (ms) for (const it of (ms.data || [])) {
+      if (!it || it._lbl || !it.value) continue;
+      const pt = proj(it.value[0], it.value[1], it.value[2] || 0);
+      const r = (Array.isArray(it.symbolSize) ? Math.max(it.symbolSize[0], it.symbolSize[1]) : (it.symbolSize || 10)) / 2 + 4;
+      if (Math.hypot(pt[0] - x, pt[1] - y) <= r) return 'museum';
+    }
+    const ps = (opt.series || []).find(s => s.name === '省份');
+    if (!ps) return null;
+    const byName = {}; mapData().forEach(d => { byName[d.name] = d; });
+    const nar = A.narrow('map'), fs = nar ? 9 : 10.5;
+    let best = null, bestD = 1e9;
+    (ps.data || []).forEach(it => {
+      if (!it || !it.value) return;
+      const nm = it.name, v = it.value;
+      const pt = proj(v[0], v[1], v[2] == null ? 1 : v[2]);
+      const d = Math.hypot(pt[0] - x, pt[1] - y);
+      const dta = byName[nm];
+      const txt = A.short(nm) + (dta ? ' ' + mapFmt3d(dta.value) : '');
+      let tw = 0; for (let i = 0; i < txt.length; i++) { const ch = txt[i]; tw += ch === ' ' ? fs * .32 : (ch.charCodeAt(0) > 255 ? fs : fs * .58); }
+      const bw = tw + 12 + 2 + 10, bh = fs * 1.35 + 4 + 2 + 10;
+      const pos = PIN_POS[nm] || 'right', R = PIN_SIZE3D / 2 + 1;
+      const lx = pos === 'left' ? pt[0] - R - bw / 2 : pos === 'right' ? pt[0] + R + bw / 2 : pt[0];
+      const ly = pos === 'top' ? pt[1] - R - bh / 2 : pos === 'bottom' ? pt[1] + R + bh / 2 : pt[1];
+      const inPin = d <= PIN_SIZE3D / 2 + 9;
+      const inLab = Math.abs(x - lx) <= bw / 2 && Math.abs(y - ly) <= bh / 2;
+      if ((inPin || inLab) && d < bestD) { best = nm; bestD = d; }
+    });
+    return best;
+  } catch (e) { return null; }
+}
+function bindMap3dClick() {
+  A.bindClick('map', p => {
+    if (!p) return;
+    if (p.seriesName === '省份') return;   /* 省份点击由 zrender 命中层统一处理，避免重复触发/双重 toggle */
+    if (p.seriesName === '博物馆' && p.name) { if (p.data && p.data._lbl) return; A.highlightMuseum(p.name); A.detail(p.name); return; }
+    A.clearHighlight();
+  });
+  A.bindBlankClear('map');
+  const c = A._charts['map']; if (!c) return;
+  const zr = c.getZr();
+  if (A._provZ) { try { A._provZ.zr.off('click', A._provZ.click); A._provZ.zr.off('mousemove', A._provZ.move); } catch (e) { } }
+  const clickH = e => {
+    const ch = A._charts['map']; if (!ch || !e) return;
+    const hit = map3dProvAt(ch, e.offsetX, e.offsetY);
+    if (!hit || hit === 'museum') return;
+    setProvince3d(hit === A.state.province ? '全部' : hit);
+  };
+  /* 悬停到图钉/药丸标签时显示手型光标（命中含热区），其余恢复默认 */
+  const moveH = e => {
+    const ch = A._charts['map']; if (!ch || !e) return;
+    const hit = mapView === '3d' ? map3dProvAt(ch, e.offsetX, e.offsetY) : null;
+    const cur = (hit && hit !== 'museum') ? 'pointer' : '';
+    const dom = ch.getDom();
+    if (dom && dom.style.cursor !== cur) dom.style.cursor = cur;
+  };
+  A._provZ = { zr: zr, click: clickH, move: moveH };
+  zr.on('click', clickH); zr.on('mousemove', moveH);
+}
+/* 省份变化（含第一次切到 3D）→ 重建实例：底图、盒子尺寸、默认视角都要跟着换 */
+function renderMap3D() {
+  const prov = A.state.province;
+  if (map3dProv !== prov) {
+    map3dProv = prov;
+    resetChart('map');
+    A.ensureEcharts(render);
+    return;
+  }
+  if (prov !== '全部') renderMap3DArea(prov); else renderMap3DAll();
+}
+
+/* ---------- 全流域（九省）3D ---------- */
+function renderMap3DAll() {
+  const meta = MAP_META[mapMode];
+  const data = mapData();
+  const br = breaksOf(data.map(d => d.value));
+  const byName = {}; data.forEach(d => { byName[d.name] = d; });
+  const allNames = Array.from(new Set(A.museums.map(m => m.province)));
+  const nar = A.narrow('map');
+
+  /* 有地市底图（prov.js 已载）→ 全流域用「地市级分区」：每市按所在省的值取五级色阶，市界用米白细线；
+     没有则退回 huanghe9 省级整块 */
+  const bg = basinGeo();
+  let mapKey, regions;
+  if (bg) {
+    mapKey = 'huanghe_city';
+    const colOf = {};
+    allNames.forEach(nm => { const d = byName[nm]; colOf[nm] = d ? RAMP_D[clsOf(d.value, br)] : '#5A4630'; });
+    regions = bg.features.map(f => ({
+      name: f.properties.name,
+      itemStyle: { color: colOf[f.properties.province] || '#5A4630', opacity: 1,
+        borderColor: 'rgba(255,219,170,.48)', borderWidth: .7 }
+    }));
+  } else {
+    mapKey = 'huanghe9';
+    regions = allNames.map(nm => {
+      const d = byName[nm];
+      return { name: nm, itemStyle: { color: d ? RAMP_D[clsOf(d.value, br)] : '#5A4630',
+        opacity: 1, borderColor: 'rgba(255,219,170,.48)', borderWidth: 1.2 } };
+    });
+  }
+
+  /* 省份标记：金色图钉 + 「省名 当前指标值」药丸标签；z=1 抬到最高处（整颗图钉露出地表），可点击 → 进入该省 3D 地图 */
+  const zDotAll = size => Math.min(.9, (size / 2 + 1.5) / ALL_LIFT_PX) / BEAM_K_ALL;
+  const zRiverAll = 2.6 / ALL_LIFT_PX / BEAM_K_ALL;
+  const pins = data.map(d => {
+    const c = geoCenter(d.name);
+    return c ? { name: d.name, value: [c[0], c[1], 1 / BEAM_K_ALL] } : null;
+  }).filter(Boolean);
+
+  const pts0 = A.filtered().map(m => ({ m: m, v: A.cur(m).visits }));
+  const hl = A.hlOf(pts0.map(x => x.m.museum));
+  const pts = pts0.map(x => {
+    const base = Math.max(5, Math.min(13, 4.5 + Math.sqrt(x.v || 0) * 0.6));
+    const on = hl && x.m.museum === hl;
+    const size = on ? base + 4 : base;
+    return {
+      value: [x.m.lon, x.m.lat, zDotAll(size)], name: x.m.museum, symbolSize: size,
+      itemStyle: { color: on ? '#FFB454' : '#D0583F', opacity: hl && !on ? .18 : .96, borderColor: '#FFF3DD', borderWidth: .9 }
+    };
+  });
+
+  if (typeof echarts.getMap !== 'function' || !echarts.getMap(mapKey)) {
+    echarts.registerMap(mapKey, mapKey === 'huanghe_city' ? bg : A.geo); A._geoReg = true;
+  }
+
+  const beamPts = pts.map(p => ({ lon: p.value[0], lat: p.value[1], zBase: p.value[2], top: .95 }));
+  const series = [].concat(riverSeries3d([RIVER], zRiverAll), beamSeries(beamPts, BEAM_K_ALL), [
+    { name: '博物馆', type: 'scatter3D', coordinateSystem: 'geo3D', data: pts, symbolSize: 9,
+      itemStyle: { color: '#D0583F', opacity: .96, borderColor: '#FFF3DD', borderWidth: .9 },
+      emphasis: { itemStyle: { color: '#FFB454' } } },
+    { name: '省份', type: 'scatter3D', coordinateSystem: 'geo3D', data: pins, symbol: 'pin', symbolSize: PIN_SIZE3D,
+      itemStyle: { color: '#E3AC48', opacity: 1, borderColor: '#FFF4DA', borderWidth: 2 },
+      emphasis: { itemStyle: { color: '#F5BE55', borderColor: '#FFF4DA' }, label: { show: true } },
+      label: { show: true, position: PIN_POS, distance: 0,
+        formatter: p => { const d = byName[p.name]; return A.short(p.name) + (d ? ' ' + mapFmt3d(d.value) : ''); },
+        color: '#4A2E15', fontSize: nar ? 9 : 10.5, fontWeight: 'bold',
+        backgroundColor: 'rgba(255,248,234,.96)', borderColor: '#D9A45C', borderWidth: 1, borderRadius: 5, padding: [2, 6] } },
+    altAnchorSeries(103, 36)
+  ]);
+
+  const VC = { alpha: 46, beta: 8, distance: 88, minDistance: 45, maxDistance: 320, autoRotate: false,
+    rotateSensitivity: 1.15, zoomSensitivity: 1.15, panSensitivity: 1,
+    rotateMouseButton: 'left', panMouseButton: 'right', damping: .85 };
+
+  const c = A.mk('map'); if (!c) return;
+  const cur = c.getOption ? c.getOption() : null;
+  const is3d = !!(cur && cur.geo3D && cur.geo3D.length);
+  try {
+    if (is3d) {
+      /* 筛选 / 高亮 / 换着色指标：只换区域与系列，不动 viewControl，保住用户转到的视角 */
+      c.setOption({ geo3D: { regions: regions }, series: series }, { replaceMerge: ['series'], notMerge: false });
+    } else {
+      c.setOption({
+        backgroundColor: 'transparent',
+        geo3D: {
+          map: mapKey, left: '5.8%', top: '-8.5%',   // 视图区整体右移/上移：画布内水平居中、略偏上（原默认贴右下；边距约 L/R 88、T39/B49）
+          regionHeight: 2.4, boxWidth: 120, boxHeight: 2.4 + liftAlt(ALT_ALL) * BEAM_K_ALL,   // 版图厚度变薄；高度轴范围 = boxHeight - regionHeight：放大 K 倍给馆点光柱留空间
+          shading: 'lambert', viewControl: VC,
+          light: { main: { intensity: .82, shadow: false, alpha: 40, beta: 30 }, ambient: { intensity: .5 } },
+          itemStyle: { color: '#8B5E36', opacity: 1, borderColor: 'rgba(255,219,170,.48)', borderWidth: .7 },
+          emphasis: { label: { show: false }, itemStyle: { color: '#F0C46E' } },
+          label: { show: false, distance: 0 },
+          regions: regions
+        },
+        tooltip: { show: true, trigger: 'item', formatter: p => {
+          if (p.seriesName === '省份') {
+            const d = byName[p.name];
+            if (!d) return '<b>' + A.short(p.name) + '</b><br><span style="color:#B04A3A">当前筛选下无样本馆</span>' +
+              '<br><span style="font-size:12px;color:#6E6049">点击进入该省 3D 地图</span>';
+            return '<b>' + A.short(p.name) + '</b><br>' + meta.label + '：' + A.fmt1(d.value) + ' ' + meta.unit +
+              '<br>样本馆数：' + d.n + ' 家<br><span style="font-size:12px;color:#6E6049">点击进入该省 3D 地图（地市边界 + 各馆标注）</span>';
+          }
+          const m = A.museum(p.name);
+          return '<b>' + p.name + '</b><br>年参观量：' + A.fmt1(m ? A.cur(m).visits : null) + ' 万人次' +
+            (m ? '（' + A.short(m.province) + '）' : '') +
+            '<br><span style="font-size:12px;color:#6E6049">点击圆点查看馆详情 · 拖动可旋转 360°</span>';
+        } },
+        series: series
+      }, true);
+    }
+  } catch (e) {
+    A.toast('3D 地图渲染出错：' + (e && e.message ? e.message : e));
+    mapGlMessage('3D 地图渲染出错，请刷新页面重试（建议使用 Chrome / Edge 打开）。');
+    return;
+  }
+
+  setMapDark(true);
+  bindMap3dClick();
+  const lg = document.getElementById('map-legend');
+  if (lg) lg.innerHTML = legendHtml(br, meta, true, RAMP_D);
+  const hint = document.getElementById('m3d-hint');
+  if (hint) {
+    hint.hidden = false;
+    hint.innerHTML = '<b>3D 地图：</b>拖动旋转 · 滚轮缩放 · 右键平移；点击省份标记下钻该省，点击圆点看馆详情。';
+  }
+  /* 地图卡片下方的指标/口径说明按产品要求删除（细节留在侧栏「数据来源与口径」与地图帮助里） */
+}
+
+/* ---------- 单省 3D（地市级边界 + 各馆标注） ---------- */
+function renderMap3DArea(prov) {
+  const adcode = (window.PROV_ADCODE || {})[prov];
+  const pj = window.PROV_GEO && adcode && window.PROV_GEO[adcode];
+  if (!pj || !pj.features || !pj.features.length) {
+    A.toast('缺少 ' + A.short(prov) + ' 的省级底图数据（assets/geo/prov.js），已返回全流域');
+    map3dProv = '全部'; A.state.province = '全部';
+    A.save(); A.syncChips();
+    const s0 = document.getElementById('f-prov'); if (s0) s0.value = '全部';
+    resetChart('map');
+    A.ensureEcharts(render);
+    return;
+  }
+  const nar = A.narrow('map');
+  const ms = A.filtered();
+  const mapName = 'prov_' + adcode;
+  if (typeof echarts.getMap !== 'function' || !echarts.getMap(mapName)) echarts.registerMap(mapName, pj);
+
+  /* 各市着色：落在该市辖区内的样本馆数（按馆点经纬度做点在多边形内判断，不依赖 city 字段写法） */
+  const cities = pj.features.map(f => ({ name: f.properties.name, polys: polysOf(f.geometry) }));
+  const cnt = {};
+  ms.forEach(m => {
+    for (const cty of cities) {
+      if (inPolys(m.lon, m.lat, cty.polys) || nearPolys(m.lon, m.lat, cty.polys, 0.03)) {
+        cnt[cty.name] = (cnt[cty.name] || 0) + 1; break;
+      }
+    }
+  });
+  const regions = cities.map(cty => {
+    const k = Math.min(cnt[cty.name] || 0, 3);
+    return {
+      name: cty.name,
+      itemStyle: { color: CITY_FILL_D[k], opacity: 1, borderColor: 'rgba(255,219,170,.48)', borderWidth: 1 },
+      /* 市名只在「恰好 1 家样本馆的市」显示：多馆城市（西安/成都/济南）已有馆名药丸，再标市名会叠在一起 */
+      label: { show: k === 1, distance: 0, formatter: p => cityTag(p.name), color: '#FBEFD6',
+        fontSize: nar ? 8.5 : 9.5, fontWeight: 'bold', textBorderColor: 'rgba(40,25,12,.88)', textBorderWidth: 2 }
+    };
+  });
+
+  const pts0 = ms.map(m => ({ m: m, v: A.cur(m).visits || 0 }));
+  const hl = A.hlOf(pts0.map(x => x.m.museum));
+  /* 馆点按自身半径抬离地表（整颗圆点露出来），z 为 z=1 抬升量（20px）的比例 */
+  const dotBase = x => Math.max(8, Math.min(22, 6 + Math.sqrt(x.v) * .7));
+  const dotSize = x => dotBase(x) + (hl && x.m.museum === hl ? 4 : 0);
+  const zDotProv = x => Math.min(.92, (dotSize(x) / 2 + 2) / PROV_LIFT_PX) / BEAM_K_PROV;
+  const zRiverProv = 2.6 / PROV_LIFT_PX / BEAM_K_PROV;
+  /* 同城多馆（相距 < 0.2°：郑州 3 家、西安 2 家、成都 2 家、济南 2 家、呼和浩特 2 家）合并成同一个多行
+     「药丸」，挂在该簇最北一家的点上；其余同城点不单独挂标签，避免叠字 */
+  const nearM = (a, b) => Math.hypot(a.m.lon - b.m.lon, (a.m.lat - b.m.lat) * 0.82) < 0.2;
+  const groups = [];
+  pts0.forEach(x => {
+    const g = groups.find(g => g.some(y => nearM(x, y)));
+    if (g) g.push(x); else groups.push([x]);
+  });
+  const headOf = g => { let h = g[0]; g.forEach(y => { if (y.m.lat > h.m.lat) h = y; }); return h; };
+  const gOf = {};
+  groups.forEach(g => {
+    const h = headOf(g), names = g.map(y => y.m.museum), cl = g.length > 1;
+    g.forEach(x => { gOf[x.m.museum] = { names: names, cl: cl, head: x === h }; });
+  });
+  const LBX = { position: 'top', distance: 0, color: '#5A2A16', fontWeight: 'bold',
+    backgroundColor: 'rgba(255,248,234,.96)', borderColor: '#D9A45C', borderWidth: 1, borderRadius: 4 };
+  const lbStyle = cl => cl
+    ? { ...LBX, fontSize: nar ? 9 : 10, lineHeight: nar ? 11 : 12, padding: [1, 4] }
+    : { ...LBX, fontSize: nar ? 9 : 11, lineHeight: nar ? 11 : 14, padding: [2, 5] };
+  const lbFmt = g => g.cl ? (() => g.names.join('\n')) : '{b}';
+  const basePts = pts0.map(x => {
+    const on = hl && x.m.museum === hl;
+    return { name: x.m.museum, value: [x.m.lon, x.m.lat, zDotProv(x)], symbolSize: dotSize(x),
+      itemStyle: { color: on ? '#FFB454' : '#D0583F', opacity: hl && !on ? .22 : .98, borderColor: '#FFF3DD', borderWidth: 1 },
+      label: { show: false } };
+  });
+  const pc = geoCenter(prov) || [103, 36];
+
+  const runs = clipRiver(prov);
+  /* layout: { 馆名: 纬度上移量 } —— 由 provLabelLayout 用真实相机投影算出的避让结果（无则为自然位置） */
+  const buildSeries = layout => {
+    const pts = basePts.map(x => Object.assign({}, x));
+    const extra = [];
+    groups.forEach(g => {
+      const h = headOf(g), gi = gOf[h.m.museum], style = lbStyle(gi.cl), fmt = lbFmt(gi);
+      const dy = layout && layout[h.m.museum];
+      if (dy > 0) {
+        /* 真实馆点保持原位（可点、有 tooltip），另加一个 1px 同色「锚点」上移挂标签：scatter3D 标签只能贴点上方，
+           要错开只能把带标签的点本身抬高 */
+        extra.push({ name: h.m.museum, _lbl: 1, value: [h.m.lon, h.m.lat + dy, zDotProv(h)], symbolSize: 1,
+          itemStyle: { color: '#D0583F', opacity: 1, borderWidth: 0 },
+          label: { show: true, formatter: fmt, ...style } });
+      } else {
+        const it = pts.find(p => p.name === h.m.museum);
+        if (it) it.label = { show: true, formatter: fmt, ...style };
+      }
+    });
+    const beamPts = basePts.map(p => ({ lon: p.value[0], lat: p.value[1], zBase: p.value[2], top: .95 }));
+    return [].concat(runs.length ? riverSeries3d(runs, zRiverProv) : [], beamSeries(beamPts, BEAM_K_PROV), [{
+      name: '博物馆', type: 'scatter3D', coordinateSystem: 'geo3D', data: pts.concat(extra), symbolSize: 10,
+      itemStyle: { color: '#D0583F', opacity: .98, borderColor: '#FFF3DD', borderWidth: 1 },
+      emphasis: { itemStyle: { color: '#FFB454' } }, label: { show: false }
+    }, altAnchorSeries(pc[0], pc[1])]);
+  };
+  /* 像素级标签避让：用 geo3D 当前相机把各簇标签（药丸）框投到画布像素，先放单馆、再放簇；与已放框相碰就
+     把锚点沿纬度向北抬高一行（标签跟着上移），最多 7 档；像素→纬度按该处投影差分换算 */
+  const provLabelLayout = (c, isNar) => {
+    const out = {};
+    try {
+      const cs = c.getModel().getComponent('geo3D').coordinateSystem;
+      const cam = cs.viewGL.camera, P = cam.projectionMatrix.array, V = cam.viewMatrix.array;
+      const mul = (a, b) => { const o = new Array(16); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { let t = 0; for (let k = 0; k < 4; k++) t += a[k * 4 + j] * b[i * 4 + k]; o[i * 4 + j] = t; } return o; };
+      const M = mul(P, V), W = c.getWidth(), H = c.getHeight();
+      const proj = (lon, lat, z) => {
+        const p = cs.dataToPoint([lon, lat, z || 0]);
+        const x = M[0] * p[0] + M[4] * p[1] + M[8] * p[2] + M[12], y = M[1] * p[0] + M[5] * p[1] + M[9] * p[2] + M[13], w = M[3] * p[0] + M[7] * p[1] + M[11] * p[2] + M[15];
+        return [(x / w * .5 + .5) * W, (1 - (y / w * .5 + .5)) * H];
+      };
+      const pxlLat = (lon, lat, z) => Math.max(6, Math.abs(proj(lon, lat, z)[1] - proj(lon, lat + .4, z)[1]) / .4);
+      const placed = [];
+      const order = groups.map((g, i) => i).sort((i, j) => (groups[i].length > 1) - (groups[j].length > 1) || groups[j].length - groups[i].length);
+      order.forEach(gi => {
+        const g = groups[gi], h = headOf(g), gi2 = gOf[h.m.museum];
+        const fs = isNar ? 9 : (gi2.cl ? 10 : 11), lh = isNar ? 11 : (gi2.cl ? 12 : 14);
+        const tw = Math.max.apply(null, gi2.names.map(nm => nm.length)) * fs + (gi2.cl ? 8 : 10);
+        const th = gi2.names.length * lh + (gi2.cl ? 2 : 4) + 2;
+        /* 以「抬升后的馆点圆心」为基准：标签挂在圆心上方，圆心已抬离地表 r+2 px */
+        const zh = zDotProv(h);
+        const pt = proj(h.m.lon, h.m.lat, zh);
+        const gap = gi2.cl ? 9 : dotSize(h) / 2 + 4;
+        const step = th + 3;
+        let chosen = 0; const boxes = [];
+        for (let k = 0; k < 7; k++) {
+          const box = { x: pt[0] - tw / 2, y: pt[1] - gap - th - k * step, w: tw, h: th };
+          boxes.push(box);
+          if (box.y < 4) break;
+          const hit = placed.some(b => box.x < b.x + b.w + 2 && box.x + box.w + 2 > b.x && box.y < b.y + b.h + 2 && box.y + box.h + 2 > b.y);
+          if (!hit) { chosen = k; break; }
+        }
+        placed.push(boxes[chosen]);
+        if (chosen > 0) out[h.m.museum] = chosen * step / pxlLat(h.m.lon, h.m.lat, zh);
+      });
+    } catch (e) { /* 投影不可用则退回自然位置 */ }
+    return out;
+  };
+
+  const VC = { alpha: 42, beta: 6, distance: 62, minDistance: 28, maxDistance: 220, autoRotate: false,
+    rotateSensitivity: 1.15, zoomSensitivity: 1.15, panSensitivity: 1,
+    rotateMouseButton: 'left', panMouseButton: 'right', damping: .85 };
+
+  const c = A.mk('map'); if (!c) return;
+  const cur = c.getOption ? c.getOption() : null;
+  const is3d = !!(cur && cur.geo3D && cur.geo3D.length);
+  const series = buildSeries(null);
+  try {
+    if (is3d) {
+      c.setOption({ geo3D: { regions: regions }, series: series }, { replaceMerge: ['series'], notMerge: false });
+    } else {
+      c.setOption({
+        backgroundColor: 'transparent',
+        geo3D: {
+          map: mapName, regionHeight: 1.6, boxWidth: 62, boxHeight: 1.6 + liftAlt(ALT_PROV) * BEAM_K_PROV,   // 版图厚度变薄；高度轴放大 K 倍给馆点光柱留空间
+          shading: 'lambert', viewControl: VC,
+          light: { main: { intensity: .82, shadow: false, alpha: 40, beta: 30 }, ambient: { intensity: .5 } },
+          itemStyle: { color: '#8B5E36', opacity: 1, borderColor: 'rgba(255,219,170,.48)', borderWidth: 1.1 },
+          emphasis: { label: { show: false }, itemStyle: { color: '#F0C46E' } },
+          label: { show: false, distance: 0 },
+          regions: regions
+        },
+        tooltip: { show: true, trigger: 'item', formatter: p => {
+          if (p.seriesName !== '博物馆' || (p.data && p.data._lbl)) return '';
+          const m = A.museum(p.name);
+          return '<b>' + p.name + '</b><br>' + A.short(m ? m.province : prov) + ' · ' + (m ? m.city : '') +
+            '<br>' + A.state.year + ' 年参观量：' + A.fmt1(m ? A.cur(m).visits : null) + ' 万人次' +
+            '<br><span style="font-size:12px;color:#6E6049">点击圆点查看馆详情</span>';
+        } },
+        series: series
+      }, true);
+    }
+  } catch (e) {
+    A.toast('3D 地图渲染出错：' + (e && e.message ? e.message : e));
+    mapGlMessage('3D 地图渲染出错，请刷新页面重试（建议使用 Chrome / Edge 打开）。');
+    return;
+  }
+  /* 场景就绪后按真实投影重排馆名标签（只重设 series，不动 geo3D 与相机视角） */
+  const seq = ++mapLabelSeq;
+  const relayout = () => {
+    if (seq !== mapLabelSeq) return;
+    try {
+      const lay = provLabelLayout(c, nar);
+      if (Object.keys(lay).length) c.setOption({ series: buildSeries(lay) }, { replaceMerge: ['series'], notMerge: false });
+    } catch (e2) { /* 保持自然位置 */ }
+  };
+  if (is3d) relayout(); else requestAnimationFrame(() => requestAnimationFrame(relayout));
+
+  setMapDark(true);
+  bindMap3dClick();
+  const lg = document.getElementById('map-legend');
+  if (lg) lg.innerHTML = legendHtmlCity(runs.length, true);
+  const hint = document.getElementById('m3d-hint');
+  if (hint) {
+    hint.hidden = false;
+    hint.innerHTML = '<button class="m3d-back" id="m3d-back" type="button">← 返回全流域</button><b>' + A.short(prov) + ' 3D 地图：</b>' +
+      '各市按样本馆数着色，标注 ' + pts0.length + ' 家样本博物馆' +
+      (runs.length ? '；金色流光为黄河干流' : '') + '。拖动旋转、滚轮缩放，点击圆点看详情。';
+  }
+}
+function legendHtmlCity(hasRiver, dark) {
+  const fills = dark ? CITY_FILL_D : CITY_FILL;
+  const items = [['0 家'], ['1 家'], ['2 家'], ['3 家+']].map((it, i) => [fills[i], it[0]]);
+  return '<em>各市样本馆数（家）</em>' + items.map(it => '<span><i style="background:' + it[0] + '"></i>' + it[1] + '</span>').join('') +
+    (hasRiver ? '<span class="lg-river lg-gold"><i></i>黄河干流（蓝色水带·金点流动）</span>' : '');
+}
+function renderMap() {
+  if (!hasWebGL()) { mapGlMessage('当前浏览器或显卡不支持 WebGL，无法显示 3D 地图。<br>请用 Chrome / Edge 打开本页。'); return; }
+  if (glState === 'error') { mapGlMessage('3D 地图组件加载失败：请确认 assets/vendor/echarts-gl.min.js 存在。'); return; }
+  if (window.echarts && window['echarts-gl']) { renderMap3D(); return; }
+  const dom = document.getElementById('map');
+  if (dom && !A._charts['map']) dom.innerHTML = '<div class="map-gl-msg">3D 地图加载中…</div>';
+  ensureGL(function (ok) {
+    if (ok) { renderMap3D(); return; }
+    mapGlMessage('3D 地图组件加载失败：请确认 assets/vendor/echarts-gl.min.js 存在。');
+  });
+}
+
+
 function renderTop15() {
-  const rows = A.filtered().map(m => ({ m, y: A.cur(m) }))
+  const all = A.filtered();
+  if (A.empty('top15', all.length ? null : A.EMPTY_ALL)) return;
+  const rows = all.map(m => ({ m, y: A.cur(m) }))
     .sort((a, b) => (b.y.visits || 0) - (a.y.visits || 0)).slice(0, 15);
   const hl = A.hlOf(rows.map(r => r.m.museum));
+  /* 窄屏：左侧馆名列占 150px 会把条形压到 100px，收窄到 96px 并给馆名加截断 */
+  const nar = A.narrow('top15');
   const c = A.set('top15', {
     tooltip: A.tip('万人次', A.state.year + ' 年'),
-    grid: { left: 150, right: 62, top: 10, bottom: 30 },
-    xAxis: { type: 'value', name: '万人次', axisLabel: { color: '#8A7B62' } },
-    yAxis: { type: 'category', inverse: true, data: rows.map(r => r.m.museum), axisLabel: { color: '#6B4F3A', fontSize: 11 } },
-    series: [{ type: 'bar', name: '年参观量', data: rows.map(r => r.y.visits),
+    grid: nar ? { left: 96, right: 44, top: 8, bottom: 26 } : { left: 150, right: 62, top: 10, bottom: 30 },
+    xAxis: { type: 'value', name: '万人次', axisLabel: { color: '#6E6049', fontSize: 13 } },
+    yAxis: { type: 'category', inverse: true, data: rows.map(r => r.m.museum),
+      axisLabel: nar ? { color: '#6B4F3A', fontSize:13, width: 92, overflow: 'truncate' }
+        : { color: '#6B4F3A', fontSize:13 } },
+    series: [
+      { type: 'bar', name: '年参观量', data: rows.map(r => r.y.visits), barMaxWidth: nar ? 18 : 26,
       itemStyle: { color: p => hl ? (rows[p.dataIndex].m.museum === hl ? '#6E4E2A' : '#E2DCCF') : '#A8804A', borderRadius: [0, 3, 3, 0] },
-      label: { show: true, position: 'right', fontSize: 11,
-        color: p => hl && rows[p.dataIndex].m.museum !== hl ? '#C9C0B2' : '#8A7B62', formatter: p => A.fmt1(p.value) } }]
+      label: { show: true, position: 'right', fontSize: 13,
+        color: p => hl && rows[p.dataIndex].m.museum !== hl ? '#C9C0B2' : '#6E6049', formatter: p => A.fmt1(p.value) } },
+      /* 名次徽标：条形左端小圆牌，前三名金/赭/褐，其余灰；silent 避免抢 tooltip 与点击 */
+      { type: 'scatter', name: '', silent: true, z: 10, clip: false, symbolSize: nar ? 15 : 19,
+        symbolOffset: nar ? [8, 0] : [11, 0],
+        /* 前三名实心（墨褐/金/赭）+ 米白数字；第 4 名起描边浅底 + 深褐数字，避免白字压浅底看不清。
+           统一加米白细边，把徽标与同色条形分开 */
+        data: rows.map((r, i) => ({
+          value: [0, i],
+          itemStyle: {
+            color: ['#6E4E2A', '#B8893B', '#C8A45C'][i] || '#F7EFDC',
+            borderColor: '#FBF5E8', borderWidth: 1.4
+          },
+          label: { color: i < 3 ? '#FFF8E8' : '#6B4F3A' }
+        })),
+        label: { show: true, position: 'inside', fontSize: nar ? 9 : 11, fontWeight: 'bold',
+          fontFamily: 'Georgia, "Times New Roman", serif',
+          formatter: p => String(p.dataIndex + 1) },
+        tooltip: { show: false } }]
   }, true);
   A.bindHighlightClick('top15', p => p.name);
-  A.note('n-top15', A.noteHtml('指标：' + A.state.year + ' 年到访量（万人次），Top 15｜点击条形下钻馆详情并联动高亮，点击空白处取消高亮',
-    '秦始皇帝陵博物院为连续千万级极端值（保留未剔除）：2023=1122.1、2024=1161.0、2025=1097.7'));
+  A.note('n-top15', A.noteHtml(A.state.year + ' 年到访量（万人次），按降序取前 15 家',
+    '秦始皇帝陵博物院为千万级极端值，保留未剔除'));
 }
 
 function renderGradeFree() {
   const ms = A.filtered();
+  if (A.empty('grade-free', ms.length ? null : A.EMPTY_ALL)) return;
   const yes = A.GRADES.map(g => ms.filter(m => m.grade === g && m.free === '是').length);
   const no = A.GRADES.map(g => ms.filter(m => m.grade === g && m.free === '否').length);
   const tot = A.GRADES.map((g, i) => yes[i] + no[i]);
@@ -273,27 +1161,29 @@ function renderGradeFree() {
         h += '<br>' + ps[1].marker + '收费：' + no[i] + ' 家（' + (no[i] / t * 100).toFixed(0) + '%）';
         return h;
       } },
-    legend: { top: 2, right: 8, data: ['免费开放（是）', '收费（否）'], textStyle: { fontSize: 11.5, color: '#6B4F3A' }, itemWidth: 11, itemHeight: 9, itemGap: 14 },
+    legend: { top: 2, right: 8, data: ['免费开放（是）', '收费（否）'], textStyle: { fontSize:13, color: '#6B4F3A' }, itemWidth: 11, itemHeight: 9, itemGap: 14 },
     grid: { left: '9%', right: '9%', top: 42, bottom: 26 },
-    xAxis: { type: 'category', data: A.GRADES, axisLabel: { color: '#4A3826', fontSize: 12.5 },
+    xAxis: { type: 'category', data: A.GRADES, axisLabel: { color: '#4A3826', fontSize: 13.5 },
       axisLine: { lineStyle: { color: '#D9C9A6' } }, axisTick: { show: false } },
-    yAxis: { type: 'value', name: '家', minInterval: 1, nameTextStyle: { color: '#6B4F3A', fontSize: 11.5 },
-      axisLabel: { color: '#8A7B62' }, axisLine: { show: false }, splitLine: { lineStyle: { color: '#F1E8D6' } } },
+    yAxis: { type: 'value', name: '家', minInterval: 1, nameTextStyle: { color: '#6B4F3A', fontSize:13 },
+      axisLabel: { color: '#6E6049', fontSize: 13 }, axisLine: { show: false }, splitLine: { lineStyle: { color: '#F1E8D6' } } },
     series: [
       { name: '免费开放（是）', type: 'bar', stack: 'g', data: yes, barMaxWidth: 112,
         itemStyle: { color: '#C8A45C' },
-        label: { show: true, position: 'inside', fontSize: 11, color: '#4A3826', formatter: p => p.value >= 2 ? p.value : '' } },
+        label: { show: true, position: 'inside', fontSize:13, color: '#4A3826', formatter: p => p.value >= 2 ? p.value : '' } },
       { name: '收费（否）', type: 'bar', stack: 'g', data: no, barMaxWidth: 112,
         itemStyle: { color: '#6B4F3A' },
-        label: { show: true, position: 'inside', fontSize: 11, color: '#FFFCF3', formatter: p => p.value >= 2 ? p.value : '' } },
+        label: { show: true, position: 'inside', fontSize:13, color: '#FFFCF3', formatter: p => p.value >= 2 ? p.value : '' } },
       { name: '合计', type: 'bar', stack: 'g', silent: true, data: tot.map(() => 0),
         itemStyle: { color: 'transparent' },
-        label: { show: true, position: 'top', fontSize: 11.5, fontWeight: 600, color: '#6B4F3A', formatter: p => tot[p.dataIndex] + ' 家' } }
+        label: { show: true, position: 'top', fontSize:13, fontWeight: 600, color: '#6B4F3A', formatter: p => tot[p.dataIndex] + ' 家' } }
     ]
   }, true);
   A.barBadges('grade-free', A.GRADES.filter((g, i) => yes[i] === 0 && no[i] === 0));
-  A.note('n-grade-free', A.noteHtml('指标：各质量等级馆数（家），按是否免费开放分段｜随省份筛选同步过滤', '等级口径以馆级汇总为准；42 家中仅 5 家收费（一级 4 家、未定级 1 家），二级与三级全部免费开放'));
+  A.note('n-grade-free', A.noteHtml('各质量等级馆数（家），按免费、收费分段堆叠',
+    '42 家中仅 5 家收费（一级 4 家、未定级 1 家），二级与三级全部免费开放'));
 }
 </script>
+<script src="assets/motion.js"></script>
 </body>
 </html>

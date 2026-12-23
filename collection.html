@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>02 馆藏供给 · 黄河流域博物馆供需错配诊断分析平台</title>
 <link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/theme.css">
+<link rel="stylesheet" href="assets/museum3d.css">
+<link rel="stylesheet" href="assets/ui.css">
+<link rel="stylesheet" href="assets/motion.css">
 </head>
 <body>
 <div class="layout">
@@ -12,25 +16,35 @@
   <main class="main">
     <div class="page-head"><h2><span class="no">02</span>馆藏供给</h2></div>
     <div class="filterbar" id="filter-bar"></div>
-    <div class="grid2">
-      <div class="card"><h3>质量等级分布<span data-cnt="（{n} 家）|（当前 {n} 家）">（42 家）</span></h3><div class="chart" id="grade-pie"></div><div class="note" id="n-grade-pie"></div></div>
-      <div class="card"><h3>等级 × 平均到访量</h3><div class="chart" id="grade-avg"></div><div class="note" id="n-grade-avg"></div></div>
-    </div>
-    <div class="card">
-      <h3>馆藏底子 vs 受欢迎程度<span data-cnt="（{n} 家散点）|（当前 {n} 家散点）">（42 家散点）</span></h3>
+    <div class="modnav" id="steps"></div>
+    <section class="sect" id="s-1">
+      <div class="sect-hd"><b>1</b><span class="sect-t">等级构成</span><em>等级分布与平均到访量</em><i></i></div>
+      <div class="grid2">
+        <div class="card" id="c-pie"><h3 data-help="pie">质量等级分布<span data-cnt="（{n} 家）|（当前 {n} 家）">（42 家）</span></h3><div class="chart" id="grade-pie"></div><div class="note" id="n-grade-pie"></div></div>
+        <div class="card" id="c-avg"><h3 data-help="avg">等级 × 平均到访量</h3><div class="chart" id="grade-avg"></div><div class="note" id="n-grade-avg"></div></div>
+      </div>
+    </section>
+    <section class="sect" id="s-2">
+      <div class="sect-hd"><b>2</b><span class="sect-t">藏品与到访</span><em>馆藏规模与年到访量的对应关系</em><i></i></div>
+      <div class="card core" id="c-scatter">
+        <h3 data-help="scatter">馆藏规模与年到访量<span data-cnt="（{n} 家散点）|（当前 {n} 家散点）">（42 家散点）</span><span class="h3-tip">双对数刻度，虚线为 42 家中位数</span></h3>
       <div class="seg" id="metric-switch">
         <button class="on" data-m="collections">藏品（件）</button>
         <button data-m="relics">珍贵文物（件）</button>
         <button data-m="exhibits">陈列展览（个）</button>
       </div>
-      <div class="chart tall" id="scatter"></div>
-      <div class="note" id="n-scatter"></div>
-    </div>
+      <p class="seg-note" id="seg-note"></p>
+      <div class="fig-tools"><button type="button" class="btn mini" id="sc-table-btn" title="以表格列出当前图上的全部点位（键盘可读、可复制）">表格视图</button></div>
+        <div class="chart tall" id="scatter"></div>
+        <div class="note" id="n-scatter"></div>
+      </div>
+    </section>
   </main>
 </div>
 <div id="modal-root"></div>
 <script src="data/data.js"></script>
 <script src="assets/app.js"></script>
+<script src="assets/museum3d.js"></script>
 <script src="assets/compare.js"></script>
 <script>
 const A = App;
@@ -40,6 +54,28 @@ const METRIC_META = {
   relics: { label: '珍贵文物', unit: '件' },
   exhibits: { label: '陈列展览', unit: '个' }
 };
+A.steps([
+  { t: '等级构成', d: '分布、均值', to: 's-1' },
+  { t: '藏品与到访', d: '散点关系', to: 's-2' }
+]);
+A.cardHelp({
+  pie: { t: '质量等级分布', items: [
+    '42 家按一级、二级、三级、未定级划分，环心数字为当前筛选下的馆数。',
+    '点击扇区列出该等级全部馆名与关键指标。',
+    '样本构成不代表全国博物馆的等级分布。'
+  ] },
+  avg: { t: '等级 × 平均到访量', items: [
+    '各等级平均到访量 = 年参观量合计 ÷ 馆数。',
+    '未定级仅 5 家，均值易受单馆影响。',
+    '点击柱体列出该等级全部馆名与关键指标。'
+  ] },
+  scatter: { t: '馆藏规模与年到访量', items: [
+    '04 页四象限的底图：先看馆藏与到访的关系强度，再用中位线划分补供给与盘活存量。',
+    '横轴可切换藏品、珍贵文物、陈列展览，纵轴为年到访量，两轴均为对数刻度。',
+    '图下 ρ 为当前样本的 Spearman 秩相关系数，随指标与筛选实时计算。',
+    '虚线为 42 家中位数；点径为陈列展览数；珍贵文物为 0 的馆无法取对数，已略去。'
+  ] }
+});
 A.boot(1, () => A.ensureEcharts(render));
 A.on('filter', () => A.ensureEcharts(render));
 A.on('highlight', () => A.ensureEcharts(render));
@@ -53,29 +89,41 @@ function render() { A.syncCounts(); renderPie(); renderGradeAvg(); renderScatter
 
 function renderPie() {
   const ms = A.filtered();
+  if (A.empty('grade-pie', ms.length ? null : A.EMPTY_ALL)) return;
+  /* 窄屏：外圈半径降到 54%，给外侧标签留出空间（原 66% 在 320px 容器里会把「三级 7 家」裁掉） */
+  const nar = A.narrow('grade-pie');
   const counts = A.GRADES.map(g => ms.filter(m => m.grade === g).length);
   const ratioTxt = ms.length === A.museums.length ? '占比为占 42 家样本比例' : '占比为占当前筛选 ' + ms.length + ' 家样本比例';
   const c = A.set('grade-pie', {
     tooltip: A.tip('家', ratioTxt),
-    title: { text: String(ms.length), subtext: '家样本', left: 'center', top: '31%', textAlign: 'center',
-      textStyle: { fontSize: 30, fontFamily: '"Songti SC","SimSun",serif', fontWeight: 700, color: '#4A3826' },
-      subtextStyle: { fontSize: 11, color: '#8A7B62' } },
-    legend: { bottom: 4, itemWidth: 10, itemHeight: 9, itemGap: 12, textStyle: { fontSize: 11, color: '#6B4F3A' } },
-    series: [{ type: 'pie', radius: ['46%', '66%'], center: ['50%', '46%'],
+    /* 标题必须在圆心：饼图 center 为 50%，title 用 top:'middle' 才能与圆心重合；
+       原来写 31% 是按字符顶部估算的，实际偏上约 30px */
+    /* 环心数字：两行并入同一个富文本块，再用 top:'middle' 居中。
+       原来用 title.text + subtext 两个盒子，ECharts 按字顶排版，整块会偏低约 30px */
+    title: { text: '{v|' + ms.length + '}\n{s|家样本}', left: '50%', top: 'middle', textAlign: 'center',
+      textStyle: { rich: {
+        v: { fontSize: nar ? 24 : 30, fontFamily: '"Songti SC","SimSun",serif', fontWeight: 700,
+             color: '#4A3826', lineHeight: nar ? 28 : 34, align: 'center' },
+        s: { fontSize:12, color: '#6E6049', lineHeight: 15, align: 'center' }
+      } } },
+    legend: { bottom: 4, itemWidth: 10, itemHeight: 9, itemGap: 12, textStyle: { fontSize:12, color: '#6B4F3A' } },
+    series: [{ type: 'pie', radius: nar ? ['34%', '54%'] : ['46%', '66%'], center: ['50%', '50%'],
       avoidLabelOverlap: true,
       itemStyle: { borderColor: '#FFFDF9', borderWidth: 2.5 },
-      label: { formatter: '{b} {c} 家', fontSize: 11, color: '#4A3826' },
-      labelLine: { length: 10, length2: 10, lineStyle: { color: '#C8A45C' } },
+      /* 0 家的扇区不画外标签：三个「0 家」会挤成一团压在环顶 */
+      label: { formatter: p => p.value ? p.name + ' ' + p.value + ' 家' : '', fontSize: nar ? 10 : 11, color: '#4A3826' },
+      labelLine: { length: nar ? 6 : 10, length2: nar ? 6 : 10, lineStyle: { color: '#C8A45C' } },
       data: A.GRADES.map((g, i) => ({ name: g, value: counts[i],
         itemStyle: { color: A.GRADE_COLOR[g] } })) }]
   }, true);
   A.pieBadges('grade-pie', A.GRADES.filter((g, i) => counts[i] === 0));
   A.bindClick('grade-pie', p => { if (A.GRADES.includes(p.name)) A.gradeList(p.name); });
-  A.note('n-grade-pie', A.noteHtml('指标：馆数（家），按质量等级（一级/二级/三级/未定级）｜点击扇区查看该等级馆列表', '等级口径以馆级汇总为准；随省份筛选同步过滤；无样本等级在圆环中心标注'));
+  A.note('n-grade-pie', A.noteHtml('馆数（家），按一级、二级、三级、未定级划分', '等级取馆级汇总口径，随筛选更新'));
 }
 
 function renderGradeAvg() {
   const ms = A.filtered();
+  if (A.empty('grade-avg', ms.length ? null : A.EMPTY_ALL)) return;
   const data = A.GRADES.map(g => {
     const gs = ms.filter(m => m.grade === g);
     const v = gs.length ? gs.reduce((s, m) => s + (A.cur(m).visits || 0), 0) / gs.length : null;
@@ -84,59 +132,334 @@ function renderGradeAvg() {
   const c = A.set('grade-avg', {
     tooltip: { trigger: 'axis', formatter: ps => {
       const d = data[ps[0].dataIndex];
-      if (d.n === 0) return '<b>' + d.g + '</b><br>当前筛选下该等级无样本<br><span style="font-size:10px;color:#8A7B62">' + A.SOURCE + '</span>';
-      return '<b>' + d.g + '（' + d.n + ' 家）</b><br>' + A.state.year + ' 年平均到访：' + A.fmt1(d.v) + ' 万人次<br><span style="font-size:10px;color:#8A7B62">' + A.SOURCE + '</span>';
+      if (d.n === 0) return '<b>' + d.g + '</b><br>当前筛选下该等级无样本';
+      return '<b>' + d.g + '（' + d.n + ' 家）</b><br>' + A.state.year + ' 年平均到访：' + A.fmt1(d.v) + ' 万人次';
     } },
     grid: { left: 48, right: 18, top: 34, bottom: 28 },
     xAxis: { type: 'category', data: A.GRADES, axisLabel: { color: '#4A3826', fontSize: 12 },
       axisLine: { lineStyle: { color: '#D9C9A6' } }, axisTick: { show: false } },
-    yAxis: { type: 'value', name: '万人次', nameTextStyle: { color: '#6B4F3A', fontSize: 11.5 },
-      axisLabel: { color: '#8A7B62' }, axisLine: { show: false }, splitLine: { lineStyle: { color: '#F1E8D6' } } },
-    series: [{ type: 'bar', name: '平均到访', data: data.map(d => d.v),
+    yAxis: { type: 'value', name: '万人次', nameTextStyle: { color: '#6B4F3A', fontSize:12 },
+      axisLabel: { color: '#6E6049' }, axisLine: { show: false }, splitLine: { lineStyle: { color: '#F1E8D6' } } },
+    series: [{ type: 'bar', name: '平均到访', data: data.map(d => d.v), barMaxWidth: 56,
       itemStyle: { color: p => A.GRADE_COLOR[data[p.dataIndex].g] },
-      label: { show: true, position: 'top', fontSize: 11, color: '#8A7B62', formatter: p => A.fmt1(p.value) } }]
+      /* 空等级的值为 null：柱高为 0 时柱顶标签会与轴重合，直接不出字，说明放到图下 */
+      label: { show: true, position: 'top', fontSize:12, color: '#6E6049',
+        formatter: p => (p.value === null || p.value === undefined || isNaN(p.value)) ? '' : A.fmt1(p.value) } }]
   }, true);
   A.barBadges('grade-avg', data.filter(d => d.n === 0).map(d => d.g));
   A.bindClick('grade-avg', p => { if (A.GRADES.includes(p.name)) A.gradeList(p.name); });
-  A.note('n-grade-avg', A.noteHtml('指标：各等级馆' + A.state.year + ' 年平均到访量（万人次）｜点击柱子查看该等级馆列表', '平均数受秦始皇帝陵博物院等极端值影响，仅供组间参考；无样本等级在原柱位标注'));
+  A.note('n-grade-avg', A.noteHtml('各等级馆 ' + A.state.year + ' 年平均到访量（万人次）', '算术平均，受极端值影响，仅作组间参考'));
+}
+
+function fmtLog(v) {
+  if (v >= 10000) { const n = v / 10000; return (Math.abs(n - Math.round(n)) < .05 ? Math.round(n) : n.toFixed(1)) + '万'; }
+  if (v >= 1) return String(Math.round(v));
+  return String(+v.toFixed(2));
+}
+/* ================= 散点悬停聚焦 + 十字虚线（与 04 错配诊断同款交互） =================
+   悬停某点：该点放大并加朱砂红环、其余点缩小淡显（约 200ms 补间）；十字虚线吸附到点中心；
+   未悬停时十字虚线跟随鼠标，在横轴下方 / 纵轴左侧给出当前 X、Y 读数；
+   点击点位仍沿用 A.bindHighlightClick：下钻馆详情并保持联动高亮。 */
+let scHover = null, scPtsMap = null, scFocusHL = null, scSeriesFor = null, scMouse = null, scGeom = null, scBaseSeries = null;
+let scState = null, scRaf = 0, scBaseSizes = null, scMeta = null;
+const SC_BASE  = { op: .92, bw: 1.4, sb: 0, red: 0, k: 1 };
+const SC_FOCUS = { op: 1,   bw: 2.4, sb: 8, red: 1, k: 1.42 };
+const SC_DIM   = { op: .2,  bw: 1,   sb: 0, red: 0, k: .76 };
+function scMix(a, b, t) {
+  return 'rgb(' + Math.round(a[0] + (b[0] - a[0]) * t) + ',' +
+    Math.round(a[1] + (b[1] - a[1]) * t) + ',' + Math.round(a[2] + (b[2] - a[2]) * t) + ')';
+}
+function scTargets(focus) {
+  const t = new Map();
+  if (!scPtsMap) return t;
+  scPtsMap.forEach((p, nm) => {
+    const s = !focus ? SC_BASE : (nm === focus ? SC_FOCUS : SC_DIM);
+    const b = (scBaseSizes && scBaseSizes.get(nm)) || 12;
+    t.set(nm, { size: b * s.k, op: s.op, bw: s.bw, sb: s.sb, red: s.red });
+  });
+  return t;
+}
+function scPaint(focus) {
+  const c = A._charts && A._charts['scatter'];
+  if (!c || c.isDisposed() || !scSeriesFor) return;
+  c.setOption({ animation: false, series: scSeriesFor(focus) }, false);
+}
+function applyScatterFocus() {
+  const c = A._charts && A._charts['scatter'];
+  if (!c || c.isDisposed() || !scSeriesFor || !scState || !scPtsMap) return;
+  const focus = (scHover && scPtsMap.has(scHover)) ? scHover : scFocusHL;
+  const to = scTargets(focus);
+  const from = new Map();
+  let diff = 0;
+  scState.forEach((st, nm) => {
+    from.set(nm, { size: st.size, op: st.op, bw: st.bw, sb: st.sb, red: st.red });
+    const tv = to.get(nm);
+    if (tv) diff = Math.max(diff, Math.abs(tv.size - st.size), Math.abs(tv.op - st.op),
+      Math.abs(tv.bw - st.bw), Math.abs(tv.red - st.red));
+  });
+  if (scRaf) { cancelAnimationFrame(scRaf); scRaf = 0; }
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const dur = reduce ? 0 : 200;
+  if (!dur || diff < .01) { scState = to; scPaint(focus); return; }
+  const t0 = performance.now();
+  const step = () => {
+    const p = Math.min(1, (performance.now() - t0) / dur);
+    const e = 1 - Math.pow(1 - p, 3);
+    const cur = new Map();
+    to.forEach((tv, nm) => {
+      const fv = from.get(nm) || SC_BASE;
+      cur.set(nm, { size: fv.size + (tv.size - fv.size) * e, op: fv.op + (tv.op - fv.op) * e,
+        bw: fv.bw + (tv.bw - fv.bw) * e, sb: fv.sb + (tv.sb - fv.sb) * e, red: fv.red + (tv.red - fv.red) * e });
+    });
+    scState = cur;
+    scPaint(focus);
+    if (p < 1) scRaf = requestAnimationFrame(step);
+    else { scRaf = 0; scState = to; }
+  };
+  scRaf = requestAnimationFrame(step);
+}
+function fmtScXhair(v, unit) {
+  if (v === null || v === undefined || isNaN(v)) return '—';
+  const a = Math.abs(v); let s;
+  if (a >= 10000) s = (v / 10000).toFixed(2).replace(/\.?0+$/, '') + '万';
+  else if (a >= 100) s = (+v.toFixed(1)).toLocaleString('en-US');
+  else if (a >= 10) s = String(+v.toFixed(1));
+  else if (a >= 1) s = String(+v.toFixed(2));
+  else s = String(+v.toPrecision(2));
+  return s + (unit ? ((s.slice(-1) === '万' ? '' : ' ') + unit) : '');
+}
+function ensureScXhair() {
+  const el = document.getElementById('scatter');
+  if (!el) return null;
+  let xh = document.getElementById('sc-xh');
+  if (!xh || xh.parentElement !== el) {
+    xh = document.createElement('div');
+    xh.id = 'sc-xh'; xh.className = 'fig-xh';
+    xh.innerHTML = '<i class="xh-v"></i><i class="xh-h"></i><b class="xh-tx"></b><b class="xh-ty"></b>';
+    el.appendChild(xh);
+  }
+  return xh;
+}
+function updateScXhair() {
+  const el = ensureScXhair();
+  const c = A._charts && A._charts['scatter'];
+  if (!el || !c || c.isDisposed() || !scGeom || !scMouse) { if (el) el.classList.remove('on'); return; }
+  const gL = c.convertToPixel({ xAxisIndex: 0 }, scGeom.x0);
+  const gR = c.convertToPixel({ xAxisIndex: 0 }, scGeom.x1);
+  const gT = c.convertToPixel({ yAxisIndex: 0 }, scGeom.y1);
+  const gB = c.convertToPixel({ yAxisIndex: 0 }, scGeom.y0);
+  if ([gL, gR, gT, gB].some(n => typeof n !== 'number' || isNaN(n))) { el.classList.remove('on'); return; }
+  const sp = scHover && scPtsMap ? scPtsMap.get(scHover) : null;
+  let px, py, xv, yv;
+  if (sp) {
+    px = c.convertToPixel({ xAxisIndex: 0 }, sp.x);
+    py = c.convertToPixel({ yAxisIndex: 0 }, sp.y);
+    xv = sp.x; yv = sp.y;
+  } else {
+    px = scMouse.x; py = scMouse.y;
+    if (px < gL - 1 || px > gR + 1 || py < gT - 1 || py > gB + 1) { el.classList.remove('on'); return; }
+    xv = c.convertFromPixel({ xAxisIndex: 0 }, px);
+    yv = c.convertFromPixel({ yAxisIndex: 0 }, py);
+  }
+  if ([px, py].some(n => typeof n !== 'number' || isNaN(n))) { el.classList.remove('on'); return; }
+  px = Math.max(gL, Math.min(gR, px));
+  py = Math.max(gT, Math.min(gB, py));
+  el.classList.add('on');
+  const v = el.querySelector('.xh-v'), h = el.querySelector('.xh-h');
+  const tx = el.querySelector('.xh-tx'), ty = el.querySelector('.xh-ty');
+  v.style.left = px + 'px'; v.style.top = gT + 'px'; v.style.height = Math.max(0, gB - gT) + 'px';
+  h.style.left = gL + 'px'; h.style.top = py + 'px'; h.style.width = Math.max(0, gR - gL) + 'px';
+  const meta = scMeta || METRIC_META[metric];
+  tx.textContent = 'X ' + fmtScXhair(xv, meta.unit);
+  ty.textContent = 'Y ' + fmtScXhair(yv, '');
+  const xTagW = tx.offsetWidth || 70, yTagW = ty.offsetWidth || 80, yTagH = ty.offsetHeight || 18;
+  tx.style.left = Math.max(gL, Math.min(gR - xTagW, px - xTagW / 2)) + 'px';
+  tx.style.top = (gB + 5) + 'px';
+  ty.style.left = Math.max(2, gL - 8 - yTagW) + 'px';
+  ty.style.top = Math.max(gT, Math.min(gB - yTagH, py - yTagH / 2)) + 'px';
 }
 
 function renderScatter() {
   const meta = METRIC_META[metric];
-  const pts = A.filtered().map(m => {
-    const y = A.cur(m);
-    return { m, x: y[metric], y: y.visits, ex: y.exhibits, g: m.grade };
-  }).filter(p => p.x !== null && p.y !== null);
+  scMeta = meta;
+  const mk = m => { const y = A.cur(m); return { m, x: y[metric], y: y.visits, ex: y.exhibits, g: m.grade }; };
+  const allPts = A.museums.map(mk).filter(p => p.x !== null && p.y !== null && p.x > 0 && p.y > 0);
+  /* 双对数：秦陵千万级与地方馆万级同图，线性纵轴会把 90% 的点压在底部一条线上 */
+  const pts = A.filtered().map(mk).filter(p => p.x !== null && p.y !== null && p.x > 0 && p.y > 0);
+  if (A.empty('scatter', pts.length ? null : {
+    t: (metric === 'relics' && A.state.year === 2020) ? '2020 年珍贵文物数据源缺失' : '当前筛选下没有可绘制的馆',
+    s: (metric === 'relics' && A.state.year === 2020) ? '该指标该年份无可用点位，请切换指标或更换年份' : '请调整筛选条件或切换指标'
+  })) {
+    A.note('n-scatter', A.noteHtml('X 为' + meta.label + '（' + meta.unit + '），Y 为 ' + A.state.year + ' 年到访量（万人次）',
+      '当前条件下无可用点位，可更换指标或清除筛选'));
+    const sn = document.getElementById('seg-note');
+    if (sn) sn.textContent = '当前条件下没有可绘制的点，调整筛选后自动显示关系读数。';
+    return;
+  }
   const hl = A.hlOf(pts.map(p => p.m.museum));
-  const series = A.GRADES.map(g => ({
-    type: 'scatter', name: g, itemStyle: { color: A.GRADE_COLOR[g] },
-    data: pts.filter(p => p.g === g).map(p => ({
-      value: [p.x, p.y], name: p.m.museum, ex: p.ex,
-      itemStyle: { color: A.GRADE_COLOR[g], opacity: hl && p.m.museum !== hl ? .15 : .85 }
-    })),
-    symbolSize: d => Math.max(5, Math.min(30, 5 + (d.ex || 0) * 1.3))
-  }));
+  const nar = A.narrow('scatter');
+  const medX = A.median(allPts.map(p => p.x)), medY = A.median(allPts.map(p => p.y));
+  const x0 = Math.min.apply(null, allPts.map(p => p.x)) * .6, x1 = Math.max.apply(null, allPts.map(p => p.x)) * 1.5;
+  const y0 = Math.min.apply(null, allPts.map(p => p.y)) * .6, y1 = Math.max.apply(null, allPts.map(p => p.y)) * 1.5;
+  /* 悬停聚焦状态：整图重绘时直接落到初始态（点击选中 hl → 该点聚焦、其余淡显；否则全部基础态） */
+  scHover = null;
+  if (scRaf) { cancelAnimationFrame(scRaf); scRaf = 0; }
+  scPtsMap = new Map(pts.map(p => [p.m.museum, p]));
+  scBaseSizes = new Map(pts.map(p => [p.m.museum, Math.round(10 + Math.min(12, Math.sqrt(p.ex || 0) * 2.2))]));
+  scFocusHL = hl;
+  scState = scTargets(hl);
+  /* 42 家中位参考线：让「谁在左上、谁在右下」有可读的分界，而不是一团散点 */
+  scBaseSeries = {
+    id: 'sc-base', type: 'scatter', name: '', data: [], silent: true, z: 1,
+    markLine: { silent: true, symbol: 'none',
+      lineStyle: { color: '#B04A3A', type: 'dashed', width: 1.1, opacity: .5 },
+      label: nar ? { show: false } : { fontSize: 13, color: '#8F3A2C', backgroundColor: 'rgba(255,253,246,.86)',
+        padding: [2, 5], borderRadius: 3 },
+      data: [
+        { xAxis: medX, label: { formatter: '藏品中位 ' + (medX >= 10000 ? (medX / 10000).toFixed(1) + '万' : Math.round(medX)), position: 'insideEndTop', rotate: 0 } },
+        { yAxis: medY, label: { formatter: '到访中位 ' + A.fmt1(medY) + ' 万', position: 'insideEndTop' } }
+      ] }
+  };
+  scSeriesFor = focus => [scBaseSeries].concat(A.GRADES.map(g => ({
+    id: 'sc-grade-' + g,
+    type: 'scatter', name: g, z: 4,
+    symbolSize: 12,
+    /* 关闭 ECharts 自带 emphasis，避免与「悬停聚焦」叠加放大 */
+    emphasis: { disabled: true },
+    /* 系列级颜色：只在数据项上给会让图例退回默认色板（一级显示成绿色） */
+    itemStyle: { color: A.GRADE_COLOR[g] },
+    data: pts.filter(p => p.g === g).map(p => {
+      const st = (scState && scState.get(p.m.museum)) || { size: (scBaseSizes.get(p.m.museum) || 12), op: .92, bw: 1.4, sb: 0, red: 0 };
+      return {
+        value: [p.x, p.y], name: p.m.museum, ex: p.ex,
+        symbolSize: st.size,
+        itemStyle: { color: A.GRADE_COLOR[g], opacity: st.op,
+          borderColor: scMix([253, 251, 247], [143, 58, 44], st.red), borderWidth: st.bw,
+          shadowBlur: st.sb,
+          shadowColor: st.red > 0 ? 'rgba(143,58,44,' + (0.35 * st.red).toFixed(3) + ')' : 'rgba(0,0,0,0)' }
+      };
+    })
+  })));
   const c = A.set('scatter', {
+    /* 图例颜色与点位一致：不给 series 级 itemStyle 时 ECharts 会退回默认色板 */
+    color: A.GRADES.map(g => A.GRADE_COLOR[g]),
+    animation: true, animationDuration: 480, animationDurationUpdate: 320,
     tooltip: { trigger: 'item', formatter: p => {
       return '<b>' + p.name + '</b>（' + p.seriesName + '）<br>' + meta.label + '：' + A.fmtInt(p.value[0]) + ' ' + meta.unit +
         '<br>' + A.state.year + ' 年到访：' + A.fmt1(p.value[1]) + ' 万人次<br>陈列展览：' + A.fmtInt(p.data.ex) + ' 个' +
-        '<br><span style="font-size:10px;color:#8A7B62">点击圆点查看馆详情并联动高亮｜' + A.SOURCE + '</span>';
+        '<br><span style="font-size:12.5px;color:#6E6049">点击圆点查看馆详情并联动高亮</span>';
     } },
-    legend: { top: 4, right: 8, itemWidth: 10, itemHeight: 10, itemGap: 14, textStyle: { fontSize: 11.5, color: '#6B4F3A' } },
-    grid: { left: 76, right: 26, top: 30, bottom: 50 },
-    xAxis: { type: 'log', name: meta.label + '（' + meta.unit + '，对数刻度）', nameLocation: 'middle', nameGap: 32,
-      nameTextStyle: { color: '#6B4F3A', fontSize: 12 },
-      axisLabel: { color: '#8A7B62', formatter: v => v >= 10000 ? (v / 10000) + '万' : v },
+    legend: { top: nar ? 2 : 4, right: nar ? 4 : 8, itemWidth: 10, itemHeight: 10, itemGap: nar ? 8 : 14,
+      textStyle: { fontSize: nar ? 10.5 : 12.5, color: '#6B4F3A' } },
+    grid: nar ? { left: 50, right: 12, top: 32, bottom: 42 } : { left: 82, right: 28, top: 30, bottom: 50 },
+    xAxis: { type: 'log', min: x0, max: x1, name: nar ? meta.label : meta.label + '（' + meta.unit + '，对数刻度）',
+      nameLocation: 'middle', nameGap: nar ? 24 : 34, nameTextStyle: { color: '#6B4F3A', fontSize: nar ? 11 : 13 },
+      axisLabel: { color: '#6E6049', fontSize: nar ? 10.5 : 12.5, formatter: fmtLog, showMinLabel: false, showMaxLabel: false },
       axisLine: { lineStyle: { color: '#D9C9A6' } }, splitLine: { lineStyle: { color: '#F1E8D6' } } },
-    yAxis: { type: 'value', name: '年到访量（万人次）', nameLocation: 'middle', nameRotate: 90, nameGap: 50,
-      nameTextStyle: { color: '#6B4F3A', fontSize: 12 },
-      axisLabel: { color: '#8A7B62' }, axisLine: { show: false }, splitLine: { lineStyle: { color: '#F1E8D6' } } },
-    series
+    yAxis: { type: 'log', min: y0, max: y1, name: nar ? '到访量' : '年到访量（万人次）', nameLocation: 'middle', nameRotate: 90,
+      nameGap: nar ? 30 : 54, nameTextStyle: { color: '#6B4F3A', fontSize: nar ? 11 : 13 },
+      axisLabel: { color: '#6E6049', fontSize: nar ? 10.5 : 12.5, formatter: fmtLog, showMinLabel: false, showMaxLabel: false },
+      axisLine: { show: false }, splitLine: { lineStyle: { color: '#F1E8D6' } } },
+    series: scSeriesFor(hl)
   }, true);
+  scGeom = { x0, x1, y0, y1 };
+  ensureScXhair();
+  const cSc = A._charts['scatter'];
+  if (cSc && !cSc.__scHoverBound) {
+    cSc.__scHoverBound = true;
+    cSc.on('mouseover', p => {
+      if (!p || p.seriesType !== 'scatter' || !p.name || !scPtsMap || !scPtsMap.has(p.name)) return;
+      if (scHover === p.name) return;
+      scHover = p.name;
+      applyScatterFocus();
+      updateScXhair();
+    });
+    cSc.on('mouseout', p => {
+      if (!p || p.seriesType !== 'scatter' || !p.name || scHover !== p.name) return;
+      scHover = null;
+      applyScatterFocus();
+      updateScXhair();
+    });
+    cSc.on('globalout', () => {
+      if (!scHover) return;
+      scHover = null;
+      applyScatterFocus();
+      updateScXhair();
+    });
+  }
   A.bindHighlightClick('scatter', p => p.name);
-  A.note('n-scatter', A.noteHtml('指标：X=' + meta.label + '（' + meta.unit + '，对数刻度）｜Y=' + A.state.year + ' 年到访量（万人次）｜点大小=陈列展览数，颜色=等级｜点击圆点高亮该馆，点击空白处取消高亮',
-    '藏品/珍贵文物/展览为所选年份口径（museum_yearly.csv）；个别馆馆级汇总与逐年口径存在差异（如甘肃省博物馆、陕西历史博物馆），详见 05 省际对比页底数据说明；青海省博物馆 2021 藏品数口径矛盾保留标注'));
+  updateScXhair();
+  A.note('n-scatter', A.noteHtml('X 为' + meta.label + '（' + meta.unit + '），Y 为 ' + A.state.year + ' 年到访量（万人次）；点径为陈列展览数，颜色为质量等级',
+    '双对数刻度；2020 年珍贵文物数据缺失；值为 0 的馆无法取对数，已略去'));
+  noteSeg(pts, meta);
+}
+
+/* 表格视图：把当前散点按到访量降序列成表（键盘可读、可复制） */
+function openColTable() {
+  if (!scPtsMap || !scPtsMap.size) { A.toast('当前条件下没有可列出的点位'); return; }
+  const meta = scMeta || METRIC_META[metric];
+  const rows = Array.from(scPtsMap.values()).sort((a, b) => b.y - a.y);
+  const root = document.getElementById('modal-root');
+  if (!root) return;
+  root.innerHTML = '<div class="modal-mask"><div class="modal">' +
+    '<button class="close">×</button><h3>馆藏规模与年到访量 · 表格视图（当前 ' + rows.length + ' 家）</h3>' +
+    '<p class="seg-note" style="margin:0 0 8px">X = ' + meta.label + '（' + meta.unit + '）；Y = ' + A.state.year + ' 年到访量（万人次）；按 Y 从高到低排列。</p>' +
+    '<table><thead><tr><th>#</th><th>博物馆</th><th>省</th><th>等级</th><th class="num">' + meta.label + '（' + meta.unit + '）</th><th class="num">' +
+    A.state.year + ' 年到访（万人次）</th><th class="num">陈列展览（个）</th></tr></thead><tbody>' +
+    rows.map((p, i) => '<tr><td>' + (i + 1) + '</td><td><a href="javascript:void(0)" data-m="' + p.m.museum + '">' + p.m.museum + '</a></td><td>' +
+      A.short(p.m.province) + '</td><td>' + p.m.grade + '</td><td class="num">' + A.fmtInt(p.x) + '</td><td class="num">' +
+      A.fmt1(p.y) + '</td><td class="num">' + A.fmtInt(p.ex) + '</td></tr>').join('') +
+    '</tbody></table>' +
+    '<div class="note" style="border:0;padding:0;margin-top:6px">' + A.DECL + '</div>' +
+    '</div></div>';
+  if (A._release) { try { A._release(); } catch (e0) { } A._release = null; }
+  A.initModal(root.querySelector('.modal'), 660);
+  A._release = A.trapFocus(root.querySelector('.modal'));
+  root.querySelector('.close').addEventListener('click', A.closeDetail);
+  root.querySelector('.modal-mask').addEventListener('click', e => { if (e.target.classList.contains('modal-mask')) A.closeDetail(); });
+  root.querySelectorAll('a[data-m]').forEach(a => a.addEventListener('click', () => A.detail(a.dataset.m)));
+}
+document.getElementById('sc-table-btn').addEventListener('click', openColTable);
+
+/* 十字虚线：监听图表容器鼠标移动 / 离开；缩放窗口后再按新网格换算一次 */
+(function initScMouse() {
+  const el = document.getElementById('scatter');
+  if (!el) return;
+  el.addEventListener('mousemove', e => {
+    const r = el.getBoundingClientRect();
+    const sx = (r.width && el.offsetWidth) ? r.width / el.offsetWidth : 1; // 兼容页面缩放
+    scMouse = { x: (e.clientX - r.left) / sx, y: (e.clientY - r.top) / sx };
+    updateScXhair();
+  });
+  el.addEventListener('mouseleave', () => {
+    scMouse = null;
+    if (scHover) { scHover = null; applyScatterFocus(); }
+    updateScXhair();
+  });
+  window.addEventListener('resize', () => updateScXhair());
+})();
+
+/* 当前口径下的关系读数：用 Spearman 秩相关直接陈述强度与离散程度，不写设问句 */
+function noteSeg(pts, meta) {
+  const el = document.getElementById('seg-note');
+  if (!el) return;
+  const r = A.spearman(pts.map(p => p.x), pts.map(p => p.y));
+  const abs = r === null ? null : Math.abs(r);
+  const lvl = abs === null ? '' : (abs < .3 ? '弱' : abs < .6 ? '中等' : abs < .8 ? '较强' : '很强');
+  const rel = r === null
+    ? '当前样本不足 4 家，不计算秩相关系数。'
+    : '当前 ' + pts.length + ' 家的 Spearman 秩相关系数 ρ = ' + r.toFixed(2) + '（' + lvl + '强度' + (r >= 0 ? '正' : '负') + '相关）。' +
+      (abs >= .6
+        ? '同向变动显著，馆藏规模可作为年到访量的主要参照。'
+        : abs >= .3
+        ? '同向变动但离散度较高：量级相近的馆，年到访量可相差一个数量级。'
+        : '单调关联较弱，年到访量更多受馆藏规模以外因素影响。');
+  el.innerHTML = '<b>当前口径</b>X = ' + meta.label + '（' + meta.unit + '），Y = ' + A.state.year +
+    ' 年到访量；双对数刻度，虚线为 42 家中位数。' +
+    '<br><b>关系读数</b>' + rel +
+    '<br><b>说明</b>04 页供需四象限沿用本图坐标系与中位线，据此划分「补供给」与「盘活存量」名单。';
 }
 </script>
+<script src="assets/motion.js"></script>
 </body>
 </html>

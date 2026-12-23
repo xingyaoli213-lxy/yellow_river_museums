@@ -1,0 +1,189 @@
+/* ============================================================
+   黄河流域博物馆供需错配诊断分析平台 · 界面美化层（theme.css）
+   负责人：黄敏敏        版本：v0（空骨架，2026-12-11）
+
+   【这个文件是干什么的】
+   五页 html 已经在 assets/style.css 之后引用了本文件。
+   style.css 是平台的基础样式（布局、图表容器、打印），由李星瑶维护。
+   本文件叠在它上面，专门放界面美化：纹样、图标、动效、层次。
+
+   【三条硬规则】
+   1. 优先改这个文件。90% 的视觉改动在这里写就够了，不用碰别的地方。
+      如果某个效果必须加装饰节点、或必须改结构，可以改 5 个 html；
+      但**绝对不要动** app.js、compare.js、data/、assets/vendor/。
+      （app.js 是逻辑和图表配置，改了容易整页挂掉；data 是数据，改了数字会错）
+   2. 不许外链：不要用 Google Fonts、CDN、网络图片。整个平台要能在断网的电脑上
+      双击 html 直接打开。纹样用 CSS 渐变 / inline SVG（写成 data URI 也行）。
+   3. 不要动字号基线（见下），也不要把颜色改回去。
+
+   【当前基线（2026-12-11 已调整，务必保留）】
+   · 正文 font-size: 15px；卡片主标题 18px；说明文字 13px；小标签 12px
+   · 次要文字色 --muted: #6E6049（在米底 #F4EBDA 上对比度 5.17:1，够看）
+   · 图表内字号已统一 ≥12px，由 ECharts 的 JS 控制，CSS 改不到，也不要去改
+   · 移动端字号在 style.css 的 @media(max-width:480px) 里单独写死，别覆盖它
+
+   【你可以怎么改】
+   直接写选择器覆盖即可，例如：
+       .card{ ... }
+       .card h3::before{ ... }
+   需要新颜色时优先复用下面的既有变量，保持整体色调统一：
+       var(--brown)  #6B4F3A   深棕，主文字与描边
+       var(--deep)   #4A3826   更深，标题
+       var(--gold)   #C8A45C   金，高亮与描边
+       var(--gold-l) #E3C888   浅金
+       var(--cream)  #FFFDF9   卡片底
+       var(--page)   #F4EBDA   页面米底
+       var(--brick)  #B04A3A   砖红，强调/警示
+       var(--line)   #E5D6B6   分割线
+       var(--muted)  #6E6049   次要文字
+
+   【如果你要改 html（能不改就不改）】
+   允许：加装饰元素（如 <div class="orn">）给纹样当载体、加内联 style、调整 class。
+   禁止：删元素、给元素改名或删除 id、动 <script src="..."> 那一行、
+         动带 chart / map-chart / top15-chart 的容器（那是图表的画布，删了图就没了）。
+   一句话：只能往上加东西，不能去拆现在的东西。
+
+   【主要类名地图（挑着改，不用全改）】
+   顶栏      .hdr  .hdr-t  .hdr-s  .hdr-seal  .hdr-deco  .hdr-q
+   页头      .page-head  .page-head h2  .page-head .no  .page-head .sub
+   筛选条    .filterbar  .filterbar label  .filterbar select  .f-q  #f-chips
+            .chip  .chip.chip-q  .btn  .btn.mini  .seg  .seg button  .seg-lab  .seg-note
+   KPI      .kpis  .kpi  .kpi b  .kpi span  .kpi b u
+   卡片      .card  .card h3  .card h3::before  .h3-tip  .fig-ctrl
+   图表容器  .chart  .chart.tall  .map-chart  .top15-chart
+   空态      .empty-mask  .empty-mask .em-s  .empty-mask .em-btn
+   分区      .sm-grid  .sm-c  .sm-cell  .sm-hd  .sm-sub  .sm-legend
+   对比栏    .cmp-dock  .banner  .pill
+   详情抽屉  .modal  .dt-chart
+   导出菜单  .exp-menu  .exp-menu button
+   左导航    .nav  .nav a  .nav .no
+   页脚      .foot
+
+   【建议优先做（按性价比排序）】
+   1. 边框与线条：把 1px 直线换成细的回纹 / 卷云纹描边（用 repeating-linear-gradient
+      或 ::before 的 SVG 背景），重点在 .card、.page-head、.sm-cell
+   2. 小图标：.card h3::before 现在是空心圆点，可换成 inline SVG 的小徽记；
+      .kpi、.seg-lab、.nav a 也可以配图标
+   3. 按钮与控件的动效：.btn、.seg button、.chip 的 hover / active，
+      幅度要小（scale ≤1.05，位移 ≤2px），时长 .15–.25s
+   4. 卡片层次：底纹、内阴影、hover 时的轻微浮起
+   5. 顶栏横幅：卷云/水波装饰 .hdr-deco 是现成的 SVG 位，可以重画得更像国风
+   6. 空态与页脚
+
+   【交付】
+   · 整个文件夹压缩发回（不用挑文件），交付与自检细节见根目录 `开始这里.md`
+   · 记得附一份「我改了什么」，写清改了哪几个文件、对应哪个位置
+   ============================================================ */
+
+/* ---------- 美化层 v1（黄敏敏，2026-12-12）----------
+   只做视觉：层次 / 纹样 / 图标 / 微动效 / 空态 / 窄屏。
+   不改字号基线（15/13/12px 与 ECharts 轴标签），不改已调整的次要文字色。
+   所有纹样走 CSS 渐变或 inline SVG data URI，断网双击可用。
+   幅度克制：投影大屏会糊掉细碎笔触，纹样只做点到为止。
+   ------------------------------------------------------ */
+
+/* 1. 卡片层次：细金顶边 + 分层投影 + 轻浮起 */
+.card{
+  background:
+    repeating-linear-gradient(90deg, var(--gold-l) 0 5px, transparent 5px 11px) top left/100% 2px no-repeat,
+    var(--cream);
+  border-color:var(--line);
+  border-radius:9px;
+  box-shadow:0 1px 2px rgba(74,56,38,.04), 0 12px 26px -20px rgba(74,56,38,.38);
+  transition:box-shadow .22s ease, transform .22s ease, border-color .22s ease;
+}
+.card:hover{
+  border-color:var(--gold-l);
+  transform:translateY(-2px);
+  box-shadow:0 2px 5px rgba(74,56,38,.06), 0 18px 34px -22px rgba(74,56,38,.44);
+}
+.card h3{
+  border-bottom-color:var(--line);
+  padding-left:2px;
+}
+/* 把空心圆点换成瓦当式小徽记：同心圆 + 四向短刻 */
+.card h3::before{
+  content:"";
+  display:inline-block;
+  width:14px; height:14px;
+  margin-right:9px; vertical-align:-2px;
+  border-radius:50%;
+  background:
+    radial-gradient(circle at center, var(--brown) 0 2px, transparent 2.5px),
+    radial-gradient(circle at center, transparent 0 5px, var(--gold) 5px 6px, transparent 6.5px),
+    linear-gradient(0deg, transparent 43%, var(--gold) 43% 57%, transparent 57%),
+    linear-gradient(90deg, transparent 43%, var(--gold) 43% 57%, transparent 57%);
+  border:1px solid var(--gold);
+}
+
+/* 2. 页头与分区标题：左侧一道浅金竖刻，大屏上仍能看见层级 */
+.page-head{
+  position:relative;
+  padding-left:14px;
+}
+.page-head::before{
+  content:"";
+  position:absolute; left:0; top:3px; bottom:3px; width:3px;
+  border-radius:2px;
+  background:linear-gradient(180deg, var(--gold), rgba(200,164,92,.18));
+}
+
+/* 3. KPI：底部水波换成卷云简笔，左侧金条保持不动 */
+.kpi{
+  background:
+    repeating-linear-gradient(135deg, rgba(200,164,92,.10) 0 6px, transparent 6px 13px) bottom right/78px 10px repeat-x,
+    var(--cream);
+  border-radius:9px;
+}
+
+/* 4. 省际小卡片：右上角加卷云角花，避开文字区 */
+.sm-cell{
+  position:relative;
+  background:
+    radial-gradient(circle at 100% 0, rgba(200,164,92,.16) 0 7px, transparent 8px),
+    radial-gradient(circle at 100% 0, transparent 0 10px, rgba(200,164,92,.20) 10px 11px, transparent 12px),
+    #FDFAF3;
+}
+
+/* 5. 按钮 / 分段控件 / 筛选胶囊：统一过渡，微动效点到为止 */
+.btn, .seg button, .chip, .exp-menu button{
+  transition:background .18s ease, color .18s ease, border-color .18s ease,
+             box-shadow .18s ease, transform .18s ease;
+}
+.btn:active, .seg button:active, .chip:active{
+  transform:translateY(0) scale(.98);
+}
+.seg button.on{
+  box-shadow:0 2px 7px -2px rgba(190,149,80,.8), inset 0 1px 0 rgba(255,255,255,.3);
+}
+.chip:hover{
+  border-color:var(--gold);
+  background:#FBF3E2;
+}
+
+/* 6. 空态：淡回纹底纹，避免筛选后一片空白 */
+.empty-mask{
+  background-image:
+    repeating-linear-gradient(45deg, rgba(200,164,92,.07) 0 1px, transparent 1px 9px),
+    repeating-linear-gradient(-45deg, rgba(200,164,92,.07) 0 1px, transparent 1px 9px);
+}
+
+/* 7. 顶栏装饰位：2026-12-12 晚按验收意见，右侧卷云/山云纹已整块删除
+   （app.js 里不再注入 .hdr-deco 元素，style.css 也不再保留该规则，.hdr 恢复 overflow:hidden）。
+   左上圆形卷云纹保留：assets/hdr-icon.png（取自海报 PDF 内嵌图，256×256 透明底）。 */
+
+/* 8. 窄屏：纹样收细，卡片留白收紧，字号一行不动（style.css 已写死） */
+@media (max-width:480px){
+  .card{ padding:12px 13px 13px; background-size:100% 2px, auto; }
+  .card h3::before{ width:11px; height:11px; margin-right:7px; }
+  .page-head{ padding-left:10px; }
+  .kpi{ background-size:52px 8px, auto; }
+  .sm-cell{ background-image:none; }
+}
+
+/* 打印：纹样、阴影、浮起全部让位，保证纸面清晰 */
+@media print{
+  .card, .card:hover{ box-shadow:none; transform:none; border-color:#C9BCA0; background:#fff; }
+  .card h3::before{ background:none; border-color:#B7A88C; }
+  .page-head::before, .sm-cell, .kpi{ background:none; }
+}

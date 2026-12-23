@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>分析简报 · 黄河流域博物馆供需错配诊断分析平台</title>
+<link rel="stylesheet" href="assets/report.css">
+</head>
+<body>
+<header class="rp-bar">
+  <div class="rp-title">分析简报<span>可配置 · 即时生成 · 离线可打印</span></div>
+  <div class="rp-actions">
+    <button type="button" class="btn" id="btn-print">打印 / 存 PDF</button>
+    <button type="button" class="btn" id="btn-html">导出单文件 HTML</button>
+    <button type="button" class="btn" id="btn-copy">复制摘要文字</button>
+    <a class="btn ghost" href="index.html">返回平台</a>
+  </div>
+</header>
+<div class="rp-layout">
+  <aside class="rp-config">
+    <h3>报告类型</h3>
+    <div class="rp-presets" id="rp-presets"></div>
+    <h3>分析范围</h3>
+    <select id="r-scope"></select>
+    <input id="r-q" type="search" placeholder="再按关键词过滤（馆名/城市/省份，可空）">
+    <h3>章节（可任意勾选）</h3>
+    <div class="rp-blocks" id="rp-blocks"></div>
+    <p class="rp-hint">勾选任意章节即时重排；「进一步讨论的问题」「附录：样本馆明细」默认关闭。数字全部由规则底座现算，同一组选择永远出同一份。<br>范围选「案例馆」（或在 04 页勾选 2—4 家后经「导出 ▾ → 分析简报」进入）时，用「案例馆报告」预设出案例馆画像、到访走势与诊断建议。</p>
+  </aside>
+  <main class="rp-main">
+    <div class="rp-pages" id="rp-pages"></div>
+  </main>
+</div>
+<script src="data/data.js"></script>
+<script src="assets/app.js"></script>
+<script src="assets/report.js"></script>
+</body>
+</html>

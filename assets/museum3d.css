@@ -1,0 +1,99 @@
+/* ============================================================
+   馆舍 3D 参数化体块 · 详情抽屉展示层（黄敏敏 V20）
+   独立样式文件，不改动 theme.css / style.css 的基线令牌。
+   位置：详情抽屉馆名 h3 下方，380px 高透明画布，缓慢自转。
+   ============================================================ */
+
+.m3d-wrap{
+  position:relative;
+  width:100%;
+  height:380px;
+  margin:10px 0 14px;
+  border:1px solid var(--line, #E5D6B6);
+  border-radius:10px;
+  overflow:hidden;
+  background:
+    radial-gradient(ellipse at 50% 38%, #FFFEFB 0%, #F6EDDC 100%);
+}
+.m3d-wrap canvas{
+  display:block;
+  width:100% !important;
+  height:100% !important;
+  cursor:grab;
+  outline:none;
+  touch-action:none;
+}
+.m3d-wrap canvas:active{cursor:grabbing}
+
+/* 缩放按钮（放大 / 缩小 / 复位；滚轮与双指捏合同样可用） */
+.m3d-zoom{
+  position:absolute; right:10px; top:50%; transform:translateY(-50%); z-index:4;
+  display:flex; flex-direction:column; gap:6px;
+}
+.m3d-zbtn{
+  width:28px; height:28px; padding:0; margin:0;
+  display:flex; align-items:center; justify-content:center;
+  border:1px solid var(--line, #E5D6B6); border-radius:50%;
+  background:rgba(255,253,249,.92); color:var(--brown, #6B4F3A);
+  font-family:inherit; font-size:16px; line-height:1; cursor:pointer;
+  user-select:none; -webkit-user-select:none;
+  box-shadow:0 1px 2px rgba(90,70,40,.08);
+  transition:background .15s, border-color .15s;
+}
+.m3d-zbtn:hover{background:#FFF8E8; border-color:var(--gold, #C8A45C)}
+.m3d-zbtn:active{background:#F3E0B7}
+.m3d-zbtn:focus-visible{outline:2px solid var(--gold, #C8A45C); outline-offset:1px}
+.m3d-zbtn[disabled]{opacity:.4; cursor:default}
+.m3d-zbtn[disabled]:hover{background:rgba(255,253,249,.92); border-color:var(--line, #E5D6B6)}
+
+/* 顶部细金虚线，与平台 .card 一致性 */
+.m3d-wrap::before{
+  content:"";
+  position:absolute; inset:0 0 auto 0; height:2px; z-index:2;
+  background:repeating-linear-gradient(90deg, var(--gold-l, #E3C888) 0 5px, transparent 5px 11px);
+  pointer-events:none;
+}
+
+.m3d-badge{
+  position:absolute; left:10px; top:10px; z-index:3;
+  padding:3px 9px; border-radius:11px;
+  background:rgba(255,253,249,.9);
+  border:1px solid var(--line, #E5D6B6);
+  color:var(--brown, #6B4F3A);
+  font-size:11px; letter-spacing:.3px;
+  pointer-events:none;
+}
+.m3d-badge b{color:var(--brick, #B04A3A); font-weight:600}
+.m3d-tip{
+  position:absolute; right:10px; bottom:8px; z-index:3;
+  color:var(--muted, #6E6049); font-size:10.5px;
+  background:rgba(255,253,249,.86); padding:2px 7px; border-radius:9px;
+  pointer-events:none;
+}
+/* 参数换算说明：体量按 等级 / 藏品数 / 2025 年到访 换算 */
+.m3d-sub{
+  position:absolute; left:10px; bottom:8px; z-index:3;
+  color:var(--muted, #6E6049); font-size:10.5px;
+  background:rgba(255,253,249,.86); padding:2px 7px; border-radius:9px;
+  pointer-events:none;
+}
+/* 加载中 / 无模型占位 */
+.m3d-ph{
+  position:absolute; inset:0; z-index:1;
+  display:flex; align-items:center; justify-content:center;
+  color:var(--muted, #6E6049); font-size:12.5px;
+  background:
+    repeating-linear-gradient(45deg, rgba(200,164,92,.06) 0 1px, transparent 1px 9px),
+    repeating-linear-gradient(-45deg, rgba(200,164,92,.06) 0 1px, transparent 1px 9px);
+}
+.m3d-err{color:var(--brick, #B04A3A)}
+
+/* 减少动态偏好：停止自转提示（自转本身由 JS 读取 prefers-reduced-motion 关闭） */
+@media (prefers-reduced-motion: reduce){
+  .m3d-tip{display:none}
+}
+
+/* 打印：隐藏 3D 画布，只保留馆名与数据 */
+@media print{
+  .m3d-wrap{display:none !important}
+}

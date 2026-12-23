@@ -1,0 +1,779 @@
+/* ============================================================
+   黄河流域博物馆供需错配诊断分析平台 · 视觉打磨层（ui.css）
+   2026-12-14 · 保色改质版
+
+   【定位】
+   style.css 管布局，theme.css 管美化（黄敏敏），本文件只做“质感与层次”，
+   叠在两者之后引用，用覆盖的方式生效，不改动它们的任何一行。
+
+   【三条纪律】
+   1. 主色调一个都不换：只用 --brown/--deep/--gold/--gold-l/--cream/--page/
+      --brick/--line/--line2/--muted，不引入任何冷色，不加新的品牌色。
+   2. 不动字号基线（正文 15 / 说明 13 / 小标签 12），不改 ECharts 里的字号。
+   3. 不删节点、不改 id、不加外链。所有纹样走 CSS 渐变或 inline SVG data URI，
+      断网双击照常显示。
+
+   【借鉴的设计语言】
+   参考的海外旅游 SaaS 那套做法，能搬的是骨架不是配色：
+   毛玻璃浮层、卡片三层、统一圆角、敢留白、克制的微动效。
+   ============================================================ */
+
+/* ---------- 1. 令牌：把散落的圆角/投影/间距归成三档 ---------- */
+:root{
+  --r-card:12px;          /* 大卡 */
+  --r-tile:8px;           /* 小格、输入框、菜单项 */
+  --r-pill:999px;         /* 胶囊、按钮 */
+  --glass:rgba(255,253,249,.76);
+  --glass-solid:rgba(255,253,249,.94);
+  --glass-dark:rgba(63,47,31,.80);
+  --hairline:rgba(229,214,182,.92);
+  --hairline-gold:rgba(200,164,92,.46);
+  --sh-soft:0 1px 2px rgba(74,56,38,.045), 0 10px 24px -18px rgba(74,56,38,.30);
+  --sh-lift:0 2px 6px rgba(74,56,38,.07), 0 20px 40px -26px rgba(74,56,38,.46);
+}
+
+/* ---------- 2. 顶栏：恢复原本深棕实底（半透发灰会显浅）---------- */
+.hdr{
+  background:linear-gradient(100deg,#3F2F1F 0%,#4B3823 46%,#57411F 100%);
+}
+/* 极淡的水波横移：24 秒一个循环，近看才察觉在动 */
+.hdr::before{
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:1;
+  background-image:url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='74' viewBox='0 0 180 74'%3E%3Cpath d='M0 54q22-9 45 0t45 0 45 0 45 0' fill='none' stroke='%23E3C888' stroke-width='1'/%3E%3Cpath d='M0 64q22-7 45 0t45 0 45 0 45 0' fill='none' stroke='%23E3C888' stroke-width='.8'/%3E%3C/svg%3E");
+  background-repeat:repeat-x;background-size:180px 74px;opacity:.09;
+  animation:hdrWave 24s linear infinite;
+}
+@keyframes hdrWave{from{background-position:0 0}to{background-position:180px 0}}
+
+/* ---------- 3. 筛选条：吸顶 + 毛玻璃，滚下去也能改条件 ----------
+   桌面端滚动的是 .main 自身（style.css @media min-width:769px），
+   这里的 top 是相对 .main 滚动口计算的，写 0 才会贴住内容区顶部；
+   写 74px 会被额外下推 74px，未滚动时也会比正常流多出 24px 空隙。 */
+.filterbar{
+  position:sticky;top:0;z-index:12;
+  background:var(--glass);
+  -webkit-backdrop-filter:blur(12px) saturate(1.05);
+  backdrop-filter:blur(12px) saturate(1.05);
+  border-color:var(--hairline);
+  border-radius:var(--r-card);
+  box-shadow:0 6px 18px -16px rgba(74,56,38,.5);
+  margin-bottom:8px;
+}
+@media(max-width:768px){
+  .filterbar{top:56px}
+}
+/* 主标题到筛选条收紧：h2 默认下边距会叠加出 32px 空档，收成 8px 一条缝 */
+.page-head{margin-bottom:8px}
+.page-head h2{margin:0}
+
+/* ---------- 4. 卡片三层：核心 / 普通 / 小格 ---------- */
+/* 普通卡：统一 12px 圆角，去掉顶部那条金虚线（一页四五条会互相打架） */
+.card{
+  background:var(--cream);
+  border-color:var(--hairline);
+  border-radius:var(--r-card);
+  box-shadow:var(--sh-soft);
+  transition:box-shadow .22s ease,transform .22s ease,border-color .22s ease;
+}
+.card:hover{
+  border-color:var(--hairline-gold);
+  box-shadow:var(--sh-lift);
+}
+/* 核心卡：每页只标一张，左侧一道金竖条 + 更强的投影 + 上下留白，
+   让“这一页的主角”在一秒内被认出来；顶部金虚线只给它 */
+.card.core{
+  background-color:#FFFDF9;
+  background-image:
+    linear-gradient(180deg,var(--gold) 0%,rgba(200,164,92,.22) 100%),
+    repeating-linear-gradient(90deg,var(--gold-l) 0 6px,transparent 6px 13px),
+    linear-gradient(180deg,#FFFDF9 0%,#FDF8EE 100%);
+  background-repeat:no-repeat,no-repeat,no-repeat;
+  background-position:12px 18px,0 0,0 0;
+  background-size:4px calc(100% - 36px),100% 2px,100% 100%;
+  border-color:var(--hairline-gold);
+  box-shadow:var(--sh-lift),inset 0 1px 0 rgba(255,255,255,.75);
+  padding-left:25px;
+  margin-bottom:26px;
+}
+.card.core h3{
+  border-bottom-color:rgba(200,164,92,.28);
+  padding-bottom:8px;
+}
+/* 小格（九省小倍数卡）：白底细边，hover 才亮 */
+.sm-cell{
+  border-radius:var(--r-tile);
+  background:#FFFCF5;
+  border-color:var(--line2);
+}
+.sm-cell:hover{
+  border-color:var(--hairline-gold);
+  box-shadow:0 4px 14px -8px rgba(74,56,38,.32);
+}
+
+/* ---------- 5. KPI：四张卡不再等大，第三个（总参观量）给主位 ---------- */
+.kpis{grid-template-columns:1fr 1fr 1.24fr 1fr;gap:12px}
+.kpi{
+  border-radius:var(--r-card);
+  border-color:var(--hairline);
+  box-shadow:var(--sh-soft);
+  transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease;
+}
+.kpi:hover{
+  border-color:var(--hairline-gold);
+  box-shadow:0 14px 28px -20px rgba(74,56,38,.55);
+}
+.kpi:nth-child(3){
+  background:linear-gradient(180deg,#FFFDF9 0%,#FBF2DF 100%);
+  border-color:var(--hairline-gold);
+}
+.kpi:nth-child(3) b{font-size:31px;letter-spacing:.2px}
+@media(max-width:1280px){
+  .kpis{grid-template-columns:1fr 1fr}
+  .kpi:nth-child(3) b{font-size:24px}
+}
+@media(max-width:768px){
+  .kpi:nth-child(3) b{font-size:20px}
+}
+
+/* ---------- 6. 控件：圆角与高度归到两档，select 换统一箭头 ---------- */
+.btn{
+  border-radius:var(--r-pill);
+  padding:5px 16px;
+  height:30px;
+  display:inline-flex;align-items:center;justify-content:center;
+}
+.btn.mini{height:24px;padding:2px 11px}
+.seg button{
+  border-radius:var(--r-pill);
+  height:28px;padding:0 13px;
+  display:inline-flex;align-items:center;
+}
+.seg button:hover{transform:none}
+.chip{border-radius:var(--r-pill);padding:2px 11px}
+.filterbar select{
+  border-radius:var(--r-tile);
+  height:30px;
+  padding:0 26px 0 10px;
+  appearance:none;-webkit-appearance:none;
+  background:#FDFAF3 url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238E7B5C' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 9px center;
+}
+.filterbar select:hover{border-color:var(--hairline-gold)}
+.filterbar .f-q{border-radius:var(--r-tile);height:30px}
+.empty-mask .em-btn{border-radius:var(--r-pill)}
+
+/* ---------- 7. 浮层：抽屉 / 弹窗 / 菜单走毛玻璃 ---------- */
+.modal{
+  background:var(--glass-solid);
+  -webkit-backdrop-filter:blur(16px) saturate(1.02);
+  backdrop-filter:blur(16px) saturate(1.02);
+  border-left:1px solid var(--hairline-gold);
+  box-shadow:-26px 0 64px -34px rgba(58,48,37,.55);
+}
+.help{
+  background:var(--glass-solid);
+  -webkit-backdrop-filter:blur(20px) saturate(1.02);
+  backdrop-filter:blur(20px) saturate(1.02);
+  border-radius:var(--r-card);
+  border-top:2px solid var(--gold);
+}
+.exp-menu{
+  background:var(--glass-solid);
+  -webkit-backdrop-filter:blur(16px) saturate(1.04);
+  backdrop-filter:blur(16px) saturate(1.04);
+  border-radius:var(--r-tile);
+  padding:6px;
+  box-shadow:0 18px 40px -22px rgba(58,46,33,.52);
+}
+.exp-menu button{border-radius:6px}
+.toast{border-radius:var(--r-pill)}
+
+/* ---------- 8. 分区标题：数字底盘换成瓦当纹样 ---------- */
+.sect-hd b{
+  border-color:var(--hairline-gold);
+  background:
+    radial-gradient(circle at center,rgba(200,164,92,.28) 0 30%,transparent 31%),
+    rgba(255,253,249,.92);
+  border-radius:5px;
+}
+.sect{margin-bottom:22px}
+.sect-hd{margin-bottom:11px}
+
+/* ---------- 9. 页面头：左侧金竖条加一点渐隐，与核心卡呼应 ---------- */
+.page-head::before{
+  border-radius:3px;
+  background:linear-gradient(180deg,var(--gold) 0%,var(--gold) 58%,rgba(200,164,92,.10) 100%);
+}
+
+/* ---------- 10. 表格：行悬停更轻，表头底色收一档 ---------- */
+th{background:#F6EEDA}
+tbody tr:hover td{background:#FAF3E3}
+.list-brick tbody tr.is-hl td{background:rgba(200,164,92,.14)}
+
+/* ---------- 11. 模块功能条：与筛选条区分开，不再抢镜 ---------- */
+.modnav{
+  background:rgba(255,253,249,.52);
+  border-color:var(--hairline);
+  border-radius:var(--r-tile);
+}
+
+/* ---------- 12. 页脚 ---------- */
+.ftr-in{padding-top:9px;padding-bottom:14px}
+.ftr-in::before{
+  content:"";position:absolute;left:22px;right:22px;top:0;height:1px;
+  background:linear-gradient(90deg,rgba(200,164,92,0),rgba(200,164,92,.42) 22%,rgba(200,164,92,.42) 78%,rgba(200,164,92,0));
+}
+
+/* ---------- 13. 窄屏：把本层加重的部分按 style.css 的 480 断点收回 ----------
+   ui.css 在 style.css 之后引用，同特异性的规则会覆盖后者的 480 断点，
+   所以这里必须显式退回，否则手机上会变成四列 KPI、核心卡左padding 过宽。 */
+@media(max-width:480px){
+  .kpis{grid-template-columns:1fr 1fr;gap:8px}
+  .kpi:nth-child(3) b{font-size:17px}
+  .kpi:nth-child(3){background:linear-gradient(180deg,#FFFDF9 0%,#FBF2DF 100%)}
+  .filterbar{top:50px;border-radius:10px}
+  .card{border-radius:9px}
+  .card.core{
+    padding-left:13px;
+    margin-bottom:16px;
+    background-position:6px 13px,0 0,0 0;
+    background-size:3px calc(100% - 26px),100% 2px,100% 100%;
+  }
+  .card.core h3{padding-bottom:5px}
+  .btn{height:auto;padding:5px 10px}
+  .seg button{height:auto;padding:3px 9px}
+  .filterbar select{height:auto;padding:5px 22px 5px 7px;background-position:right 6px center}
+  .filterbar .f-q{height:auto;padding:5px 10px 5px 27px}
+  .ftr-in::before{left:12px;right:12px}
+}
+
+/* 窄屏导航横排：style.css 只把 width 改成 100%，max-width:420px 仍然生效，
+   手机上导航条会在右侧留下一条空白。这里补一句，桌面端不受影响。 */
+@media(max-width:768px){
+  .sidebar{max-width:none}
+  .filterbar{top:56px}
+}
+
+/* ---------- 14. 毛玻璃不生效时的兜底（旧内核 / 无 GPU 加速） ---------- */
+@supports not ((backdrop-filter:blur(2px)) or (-webkit-backdrop-filter:blur(2px))){
+  .hdr{background:linear-gradient(100deg,#3F2F1F 0%,#4B3823 46%,#57411F 100%)}
+  .filterbar{background:var(--cream)}
+  .modal,.help,.exp-menu{background:var(--cream)}
+}
+
+/* ---------- 15. 打印：质感全部让位，保证纸面清晰 ---------- */
+@media print{
+  .hdr::before,.ftr-in::before{display:none}
+  .card::before,.card::after{display:none}
+  .hdr,.filterbar{background:#fff;backdrop-filter:none;-webkit-backdrop-filter:none}
+  .card,.card.core,.kpi,.sm-cell{
+    border-radius:0;box-shadow:none;transform:none;
+    background:#fff;border-color:#C9BCA0;
+  }
+  .card.core{padding-left:0}
+}
+
+/* ============================================================
+   以下为 2026-12-14 第二批追加：状态色等共用底座
+   只加不改，不动上面 1—15 节的任何一行。
+   ============================================================ */
+
+/* ---------- 16. 状态色：只用于“正常 / 关注 / 异常”三档圆点与边条 ----------
+   纪律：这三色不进任何图表色板（ECharts 拿不到它们），
+   除了新增的军绿 --st-ok，其余两项直接复用既有金与砖红。 */
+:root{
+  --st-ok:#6E8B6A;        /* 军绿：已核验 / 正常 */
+  --st-warn:var(--gold);  /* 金：待处理 / 需关注 */
+  --st-bad:var(--brick);  /* 砖红：异常 / 需处置 */
+  --glass-strong:rgba(255,253,249,.86);
+}
+.status-dot{
+  display:inline-block;width:7px;height:7px;border-radius:50%;
+  flex:0 0 auto;position:relative;top:-1px;
+}
+.status-dot.ok{background:var(--st-ok);box-shadow:0 0 0 3px rgba(110,139,106,.16)}
+.status-dot.warn{background:var(--st-warn);box-shadow:0 0 0 3px rgba(200,164,92,.18)}
+.status-dot.bad{background:var(--st-bad);box-shadow:0 0 0 3px rgba(176,74,58,.16)}
+
+/* ---------- 18. 01 总览页 3D 地图：视图切换行与操作提示 ---------- */
+.map-ctrl{display:flex;flex-wrap:wrap;align-items:center;gap:2px 14px;margin-bottom:2px}
+.map-ctrl .seg{margin-bottom:6px}
+.m3d-hint{
+  margin:0 0 6px;padding:6px 11px;
+  border-radius:9px;
+  background:rgba(200,164,92,.11);
+  border:1px solid rgba(200,164,92,.3);
+  font-size:12px;line-height:1.65;color:#6B4F3A;
+}
+.m3d-hint b{color:#8F3A2C;margin-right:4px}
+@media(max-width:768px){
+  .m3d-hint{font-size:10.5px;padding:5px 8px;margin-bottom:6px}
+}
+@media print{
+  .m3d-hint{display:none}
+}
+.m3d-hint .m3d-back{display:inline-block;margin-right:8px;padding:1px 11px;border-radius:999px;border:1px solid #C8A45C;background:#FFF8E8;color:#7A4A1E;font-size:12px;font-weight:600;line-height:1.7;cursor:pointer;vertical-align:1px;font-family:inherit}
+.m3d-hint .m3d-back:hover{background:#F3E0B7}
+.map-legend .lg-river.lg-gold i{background:#3F8FD2;box-shadow:0 0 0 1px rgba(63,143,210,.4),0 0 6px rgba(255,212,107,.95)}
+@media(max-width:768px){ .m3d-hint .m3d-back{font-size:11px;padding:0 8px;margin-right:4px} }
+@media print{ .m3d-hint .m3d-back{display:none} }
+
+/* ---------- 19. 01 总览页 3D 地图深色卡片（仅 3D 立体视图，2D 仍是浅底；由 index.html 给 #c-map 加 .map-dark） ----------
+   3D 画布换成深底暖金（参考例图），卡片底、标题、切换按钮、操作提示、图例与图注同步压深，避免浅底包着深色画布显得割裂。 */
+.card.core.map-dark{
+  background-color:#17110C;
+  background-image:
+    linear-gradient(180deg,var(--gold) 0%,rgba(200,164,92,.22) 100%),
+    repeating-linear-gradient(90deg,var(--gold-l) 0 6px,transparent 6px 13px),
+    radial-gradient(120% 72% at 50% 0%,#1B140E 0%,#140F0A 48%,#110C08 100%);
+  background-repeat:no-repeat,no-repeat,no-repeat;
+  background-position:12px 18px,0 0,0 0;
+  background-size:4px calc(100% - 36px),100% 2px,100% 100%;
+  border-color:rgba(200,164,92,.52);
+  box-shadow:0 26px 48px -30px rgba(16,10,5,.85),inset 0 1px 0 rgba(255,235,200,.08);
+}
+.card.core.map-dark:hover{border-color:rgba(224,177,90,.78)}
+.card.core.map-dark h3{color:#F4E2BF;border-bottom-color:rgba(200,164,92,.28)}
+.card.core.map-dark h3::before{border-color:var(--gold);background:transparent}
+.card.core.map-dark h3 .no{color:#E3C888}
+.card.core.map-dark .h3-q{color:#E0C592;border-color:rgba(216,177,106,.6)}
+.card.core.map-dark .seg-lab{color:#C9B28C}
+.card.core.map-dark .seg button{background:rgba(255,246,228,.06);border-color:rgba(214,180,120,.34);color:#E8D5B0}
+.card.core.map-dark .seg button:hover{background:rgba(255,246,228,.14);border-color:var(--gold)}
+.card.core.map-dark .seg button.on{background:linear-gradient(180deg,#DDB86F,#BE9550);color:#2A1A0D;border-color:#DDB86F;box-shadow:0 2px 8px -2px rgba(0,0,0,.6)}
+.card.core.map-dark .m3d-hint{background:rgba(200,164,92,.10);border-color:rgba(200,164,92,.32);color:#DCC8A4}
+.card.core.map-dark .m3d-hint b{color:#F0C36B}
+.card.core.map-dark .m3d-hint .m3d-back{background:rgba(255,244,222,.08);border-color:rgba(216,177,106,.6);color:#F3DCAE}
+.card.core.map-dark .m3d-hint .m3d-back:hover{background:rgba(216,177,106,.25)}
+.card.core.map-dark .map-legend{color:#D2BB97}
+.card.core.map-dark .map-legend em{color:#F2D9A6}
+.card.core.map-dark .map-legend i{box-shadow:inset 0 0 0 1px rgba(255,236,200,.28)}
+.card.core.map-dark .note{color:#BBA582;border-top-color:rgba(216,184,128,.24)}
+.card.core.map-dark .note-l b{color:#D2B98D}
+@media print{
+  .card.core.map-dark{background:#fff;border-color:#C9BCA0;box-shadow:none}
+  .card.core.map-dark h3{color:var(--deep);border-bottom-color:var(--line2)}
+  .card.core.map-dark .note{color:var(--muted);border-top-color:var(--line)}
+}
+
+
+/* ---------- 20. 01 总览页版式：省级地图独占一行；馆级排名 Top 15 移到下方，与质量等级×免费开放并排 ---------- */
+/* 地图独占一行后加高；窗口较矮时按可视高度收缩（100vh − 420px，已扣掉页头页脚与导览条的占位），
+   保证整张地图能和导览引导条同时看全（导览第 2 步金框能整幅框住地图） */
+@media(min-width:769px){ .map-chart{height:clamp(200px, calc(100vh - 420px), 580px)} }
+.grid-rank{display:grid;grid-template-columns:1.04fr 1fr;gap:16px;align-items:stretch}
+.grid-rank>.card{display:flex;flex-direction:column;margin-bottom:0;min-width:0}
+.grid-rank .top15-chart{height:500px}
+.grid-rank #grade-free{flex:1 1 auto;height:500px}
+@media(max-width:768px){
+  .grid-rank{grid-template-columns:1fr}
+  .grid-rank .top15-chart{height:440px}
+  .grid-rank #grade-free{flex:none;height:320px}
+}
+@media print{
+  .grid-rank{grid-template-columns:1fr 1fr}
+  .grid-rank>.card{margin-bottom:0}
+  .grid-rank .top15-chart,.grid-rank #grade-free{height:420px}
+}
+
+/* ---------- 21. 侧栏统一标准宽度（五页固定 264px；已去除登录账户块） ----------
+   早先侧栏可拖拽调宽并把宽度记在 localStorage，各模块页会因历史拖拽而宽窄不一；
+   现固定为 264px，导航字号缩放也固定，五页版式严格一致。 */
+@media(min-width:769px){
+  :root{--sbw:264px}
+  .sidebar{width:var(--sbw);max-width:none;flex:0 0 var(--sbw);--nfs:1.04}
+}
+
+/* ---------- 22. 复选框：米纸描金，勾选为朱砂色 + 米白对勾（替换浏览器默认蓝色打勾）
+   用于 04 错配名单「对比」列与 03 曲线叠加列表，与平台纸本 / 金 / 朱砂色系一致。 ---------- */
+.list-brick input[type="checkbox"],
+.mk-i input[type="checkbox"]{
+  -webkit-appearance:none;appearance:none;
+  width:16px;height:16px;margin:0;flex:none;display:inline-block;vertical-align:middle;
+  border:1.5px solid #B99A6B;border-radius:3px;
+  background-color:#FDFAF3;
+  cursor:pointer;position:relative;
+  transition:border-color .15s,background-color .15s,box-shadow .15s;
+}
+.list-brick input[type="checkbox"]{margin-top:1px}
+.list-brick input[type="checkbox"]:hover,
+.mk-i input[type="checkbox"]:hover{border-color:#8F3A2C;box-shadow:0 0 0 2px rgba(176,74,58,.10)}
+.list-brick input[type="checkbox"]:checked,
+.mk-i input[type="checkbox"]:checked{
+  border-color:#8F3A2C;
+  background-color:#A8483A;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.4 6.3 4.9 8.8 9.6 3.3' fill='none' stroke='%23FFF8EE' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:center;background-size:11px 11px;
+  box-shadow:inset 0 0 0 1px rgba(255,248,238,.26);
+}
+.list-brick input[type="checkbox"]:focus-visible,
+.mk-i input[type="checkbox"]:focus-visible{outline:2px solid rgba(176,74,58,.45);outline-offset:1px}
+.list-brick input[type="checkbox"]:disabled,
+.mk-i input[type="checkbox"]:disabled{opacity:.45;cursor:not-allowed}
+
+/* ---------- 23. 04 散点四象限：跟随鼠标的十字虚线 + 坐标读数（悬停点位时吸附到点中心） ---------- */
+#fig01{position:relative}
+.fig-xh{position:absolute;left:0;top:0;right:0;bottom:0;z-index:4;pointer-events:none;display:none}
+.fig-xh.on{display:block}
+.fig-xh .xh-v,.fig-xh .xh-h{position:absolute;display:block;pointer-events:none;background:none}
+.fig-xh .xh-v{width:0;border-left:1px dashed rgba(143,58,44,.58)}
+.fig-xh .xh-h{height:0;border-top:1px dashed rgba(143,58,44,.58)}
+.fig-xh b{
+  position:absolute;display:block;white-space:nowrap;pointer-events:none;
+  font-family:var(--serif);font-size:11.5px;font-weight:600;line-height:1.5;letter-spacing:.2px;
+  color:#8F3A2C;background:rgba(255,252,244,.95);
+  border:1px solid rgba(176,74,58,.34);border-radius:4px;padding:1px 6px;
+  box-shadow:0 1px 3px rgba(80,45,15,.08);
+}
+@media print{ .fig-xh{display:none !important} }
+
+/* ---------- 24. 01 总览「核心发现」条：把 04 的结论前置到首屏（内容由 A.buildFacts 现算） ---------- */
+.kpi-box .core-strip{
+  margin-top:12px;padding:9px 12px 9px 12px;
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  background:linear-gradient(90deg,#FBF1DF 0%,#FFFCF5 62%,#FFFDF8 100%);
+  border:1px solid rgba(200,164,92,.46);border-left:3px solid var(--brick);border-radius:7px;
+  font-size:13px;line-height:1.6;color:#4A3C2B;
+}
+.core-strip .cs-tag{
+  flex:0 0 auto;display:inline-flex;align-items:center;height:23px;padding:0 9px;
+  font-family:var(--serif);font-size:12px;font-weight:700;letter-spacing:2px;color:#FFF7EA;
+  background:linear-gradient(180deg,#B85645,#9E4032);border-radius:4px;
+  box-shadow:0 2px 5px -2px rgba(120,45,30,.45);
+}
+.core-strip .cs-main{color:var(--deep);font-size:13.8px;letter-spacing:.2px}
+.core-strip .cs-main b{font-family:var(--serif);font-size:18px;font-weight:700;color:var(--brick);margin:0 2px;line-height:1}
+.core-strip .cs-sub{font-size:12.3px;color:var(--muted);padding-left:10px;border-left:1px solid rgba(200,164,92,.5);white-space:nowrap}
+.core-strip .cs-sub b{font-weight:700;color:#8F3A2C}
+.core-strip .cs-go{
+  margin-left:auto;flex:0 0 auto;display:inline-flex;align-items:center;gap:2px;
+  padding:4px 13px;border-radius:16px;border:1px solid var(--brick);
+  font-size:12.5px;font-weight:600;letter-spacing:.3px;color:#FFF7EA;text-decoration:none;
+  background:linear-gradient(180deg,#B85645,#9E4032);
+  box-shadow:0 2px 6px -3px rgba(120,45,30,.5);
+  transition:transform .16s ease,box-shadow .16s ease,background .16s ease;
+}
+.core-strip .cs-go:hover{background:linear-gradient(180deg,#C06250,#A8483A);transform:translateY(-1px);box-shadow:0 5px 12px -5px rgba(120,45,30,.6)}
+.core-strip .cs-q{
+  flex:0 0 auto;width:18px;height:18px;padding:0;border-radius:50%;
+  border:1px solid rgba(176,74,58,.45);background:transparent;color:#8F3A2C;
+  font-size:11px;font-weight:700;line-height:16px;text-align:center;cursor:pointer;
+  transition:background .15s,color .15s;
+}
+.core-strip .cs-q:hover{background:var(--brick);color:#FFF7EA}
+.core-strip .cs-muted{color:var(--muted);font-size:12.8px}
+@media(max-width:768px){
+  .kpi-box .core-strip{padding:8px 10px;gap:7px}
+  .core-strip .cs-main{font-size:12.8px}
+  .core-strip .cs-main b{font-size:16px}
+  .core-strip .cs-sub{padding-left:0;border-left:0;white-space:normal;flex:1 1 100%;order:5}
+  .core-strip .cs-go{margin-left:0}
+  .core-strip .cs-q{margin-left:auto}
+}
+@media print{
+  .kpi-box .core-strip{background:#fff;box-shadow:none;break-inside:avoid}
+  .core-strip .cs-q{display:none}
+}
+
+/* ---------- 25. 侧栏「核心」徽标与「平台导览」入口 ---------- */
+.nav a .nav-badge{
+  flex:0 0 auto;margin-left:6px;padding:0 6px;border-radius:9px;
+  font-family:var(--sans);font-size:10px;line-height:16px;font-weight:700;letter-spacing:1px;
+  color:#FFF7EA;background:linear-gradient(180deg,#BE5D4B,#A2432F);
+  box-shadow:0 0 0 2px rgba(176,74,58,.16),0 2px 4px -2px rgba(60,20,10,.5);
+}
+#nav-tour .sub-n{color:rgba(200,164,92,.82);border-color:rgba(200,164,92,.4)}
+#nav-tour:hover .sub-n{color:#3F2F1F;background:var(--gold);border-color:var(--gold)}
+@media(max-width:768px){ .nav a .nav-badge{font-size:9px;line-height:14px;padding:0 4px;margin-left:4px} }
+@media print{ .nav a .nav-badge{display:none} }
+
+/* ---------- 26. 各模块「本页解读」条（自动解读句容器，内容来自 A.interpret） ---------- */
+.insight{
+  display:flex;align-items:flex-start;gap:9px;
+  margin:-2px 0 13px;padding:8px 13px 8px 11px;
+  background:rgba(255,253,249,.7);border:1px solid rgba(200,164,92,.3);
+  border-left:3px solid var(--gold);border-radius:6px;
+  font-size:12.8px;line-height:1.75;color:#4A3C2B;
+}
+.insight[hidden]{display:none}
+.insight .ins-tag{
+  flex:0 0 auto;margin-top:2px;padding:0 6px;border:1px solid rgba(176,74,58,.4);border-radius:3px;
+  font-family:var(--serif);font-size:11px;font-weight:700;letter-spacing:1px;color:#8F3A2C;
+  background:rgba(176,74,58,.06);line-height:18px;white-space:nowrap;
+}
+.insight .ins-body{display:flex;flex-direction:column;gap:1px;min-width:0}
+.insight .ins-s{display:block}
+@media(max-width:768px){ .insight{padding:7px 10px;font-size:12px;line-height:1.7} }
+@media print{ .insight{background:#fff;break-inside:avoid} }
+
+/* ---------- 27. 04 名单「建议动作」：规则底座 A.ACTIONS 的界面落点 ---------- */
+.act-box{
+  margin-top:10px;padding:9px 12px 9px 13px;
+  border:1px solid rgba(200,164,92,.38);border-left:3px solid var(--brick);border-radius:6px;
+  background:linear-gradient(180deg,rgba(253,247,236,.92),rgba(251,244,230,.66));
+}
+.act-box .act-hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.act-box .act-hd b{font-family:var(--serif);font-size:13px;color:var(--deep);letter-spacing:1.2px}
+.act-box .act-hd em{
+  font-style:normal;font-size:11px;line-height:17px;color:#8F3A2C;
+  border:1px solid rgba(176,74,58,.28);border-radius:9px;padding:0 7px;background:rgba(176,74,58,.06);
+}
+.act-box ul{margin:5px 0 5px;padding:0;list-style:none}
+.act-box li{position:relative;padding-left:12px;font-size:12.4px;line-height:1.72;color:#4A3C2B}
+.act-box li::before{content:"";position:absolute;left:1px;top:.74em;width:4px;height:4px;border-radius:50%;background:var(--gold)}
+.act-box .act-watch{font-size:12px;line-height:1.7;color:#5F5038}
+.act-box .act-watch b{color:#8E7B5C;font-weight:600;letter-spacing:1px;margin-right:5px}
+.act-box .act-bound{font-size:11.3px;line-height:1.65;color:#9A8A70;margin-top:2px}
+@media(max-width:480px){ .act-box{padding:8px 9px} .act-box li{font-size:11.8px} }
+@media print{ .act-box{background:#fff;box-shadow:none;break-inside:avoid} }
+
+/* ============================================================
+   §28 地图 3D 提示（地图只保留 3D 视图：加载中 / 不支持 WebGL / 组件缺失）
+   ============================================================ */
+.map-gl-msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;
+  padding:24px;font-size:14px;line-height:1.9;color:#D9C49A;letter-spacing:.4px}
+
+
+/* ---------- 29. 01 总览·3D 地图的科技底纹（暖金，不用蓝调） ----------
+   画布本体 transparent，底纹由 #map 内的 .map-bg 图层承担（全流域 / 单省共用）：
+   深棕渐变底 + 琥珀金中心光晕 + 透视网格 + 舞台透视地网 + 点阵星点 + 四层刻度环（两层反向缓转）
+   + 旋转光束 + 横向扫描光带 + 四角 HUD 括角。只用棕 / 金 / 米色，不用蓝调。 */
+.map-wrap{ position:relative; border-radius:4px; overflow:hidden; }
+.card.core.map-dark .map-chart{
+  position:relative; z-index:1;
+  background:transparent !important;
+  border-radius:4px;
+  box-shadow:inset 0 0 0 1px rgba(226,184,106,.16), inset 0 0 56px rgba(8,5,3,.55);
+}
+.map-bg{
+  position:absolute; inset:0; z-index:0; overflow:hidden; pointer-events:none; border-radius:4px;
+  background:
+    radial-gradient(42% 36% at 50% 46%, rgba(255,190,100,.04) 0%, rgba(0,0,0,0) 70%),
+    linear-gradient(180deg, #110C08 0%, #0E0A07 50%, #0B0705 100%);
+}
+.map-bg i{ position:absolute; display:block; pointer-events:none; }
+
+/* 极光：左上与右下两团缓慢呼吸的琥珀色光雾 */
+.mb-aurora{
+  inset:-10%;
+  background:
+    radial-gradient(34% 48% at 14% 20%, rgba(255,176,82,.055) 0%, rgba(255,176,82,0) 68%),
+    radial-gradient(38% 52% at 88% 82%, rgba(255,200,112,.05) 0%, rgba(255,200,112,0) 70%),
+    radial-gradient(26% 34% at 82% 12%, rgba(224,140,62,.04) 0%, rgba(224,140,62,0) 68%),
+    radial-gradient(22% 46% at 6% 78%, rgba(214,132,58,.035) 0%, rgba(214,132,58,0) 68%);
+  filter:blur(4px);
+  animation:mbAurora 12s ease-in-out infinite alternate;
+}
+@keyframes mbAurora{ from{opacity:.45} to{opacity:.8} }
+
+/* 细网格：中心（地图下方）淡出，四周清晰可见 */
+.mb-grid{
+  inset:-2px;
+  background-image:
+    linear-gradient(rgba(244,200,124,.20) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(244,200,124,.20) 1px, transparent 1px),
+    linear-gradient(rgba(244,200,124,.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(244,200,124,.08) 1px, transparent 1px);
+  background-size:96px 96px, 96px 96px, 24px 24px, 24px 24px;
+  background-position:center;
+  -webkit-mask-image:radial-gradient(ellipse 50% 46% at 50% 47%, transparent 0 12%, #000 72%);
+  mask-image:radial-gradient(ellipse 50% 46% at 50% 47%, transparent 0 12%, #000 72%);
+  opacity:1;
+}
+
+/* 透视舞台地网：底部向后倾斜的网格，给 3D 版图一个"展台"地面 */
+.mb-floor{
+  left:-16%; right:-16%; bottom:-34%; height:58%;
+  background-image:
+    linear-gradient(rgba(246,198,114,.34) 1.4px, transparent 1.4px),
+    linear-gradient(90deg, rgba(246,198,114,.26) 1.4px, transparent 1.4px);
+  background-size:100% 36px, 68px 100%;
+  transform:perspective(540px) rotateX(64deg);
+  transform-origin:50% 100%;
+  -webkit-mask-image:linear-gradient(180deg, transparent 0%, rgba(0,0,0,.30) 16%, #000 58%, rgba(0,0,0,.35) 86%, transparent 100%);
+  mask-image:linear-gradient(180deg, transparent 0%, rgba(0,0,0,.30) 16%, #000 58%, rgba(0,0,0,.35) 86%, transparent 100%);
+  opacity:.26;
+}
+
+/* 星点：固定位置的小光点，缓慢明灭 */
+.mb-stars{
+  inset:0;
+  background-image:
+    radial-gradient(circle at 6% 14%, rgba(255,232,190,.85) 0 1.6px, transparent 2.1px),
+    radial-gradient(circle at 13% 72%, rgba(255,222,170,.60) 0 1.2px, transparent 1.8px),
+    radial-gradient(circle at 22% 34%, rgba(255,232,190,.45) 0 1.2px, transparent 1.8px),
+    radial-gradient(circle at 29% 88%, rgba(255,222,170,.65) 0 1.5px, transparent 2px),
+    radial-gradient(circle at 37% 10%, rgba(255,232,190,.50) 0 1.2px, transparent 1.8px),
+    radial-gradient(circle at 47% 5%, rgba(255,222,170,.55) 0 1.3px, transparent 1.9px),
+    radial-gradient(circle at 58% 9%, rgba(255,232,190,.42) 0 1.2px, transparent 1.8px),
+    radial-gradient(circle at 68% 16%, rgba(255,222,170,.60) 0 1.4px, transparent 2px),
+    radial-gradient(circle at 79% 8%, rgba(255,232,190,.50) 0 1.2px, transparent 1.8px),
+    radial-gradient(circle at 91% 22%, rgba(255,222,170,.72) 0 1.6px, transparent 2.1px),
+    radial-gradient(circle at 95% 56%, rgba(255,232,190,.55) 0 1.3px, transparent 1.9px),
+    radial-gradient(circle at 5% 48%, rgba(255,222,170,.50) 0 1.3px, transparent 1.9px),
+    radial-gradient(circle at 17% 92%, rgba(255,232,190,.48) 0 1.2px, transparent 1.8px),
+    radial-gradient(circle at 72% 90%, rgba(255,222,170,.50) 0 1.3px, transparent 1.9px),
+    radial-gradient(circle at 84% 94%, rgba(255,232,190,.62) 0 1.5px, transparent 2px);
+  animation:mbTwinkle 7s ease-in-out infinite alternate;
+}
+@keyframes mbTwinkle{ from{opacity:.55} to{opacity:1} }
+
+/* 同心刻度环：四层，外两层带刻度并反向慢转 */
+.mb-rings{ inset:0; }
+.mb-rings b{
+  position:absolute; left:50%; top:47%; display:block; border-radius:50%;
+  transform:translate(-50%,-50%);
+}
+.mb-rings b:nth-child(1){
+  width:48%; aspect-ratio:1;
+  border:1px solid rgba(244,202,130,.20);
+  box-shadow:0 0 26px rgba(240,182,92,.08), inset 0 0 26px rgba(240,182,92,.05);
+}
+.mb-rings b:nth-child(2){
+  width:70%; aspect-ratio:1;
+  border:1px dashed rgba(244,202,130,.18);
+  animation:mbSpin 140s linear infinite;
+}
+.mb-rings b:nth-child(3){
+  width:92%; aspect-ratio:1;
+  background:conic-gradient(from 8deg, transparent 0 10%, rgba(247,206,138,.55) 10% 13%, transparent 13% 36%, rgba(247,206,138,.42) 36% 39%, transparent 39% 61%, rgba(247,206,138,.55) 61% 64%, transparent 64% 86%, rgba(247,206,138,.40) 86% 89%, transparent 89% 100%);
+  -webkit-mask-image:radial-gradient(circle, transparent 0 96.4%, #000 96.8% 99.2%, transparent 100%);
+  mask-image:radial-gradient(circle, transparent 0 96.4%, #000 96.8% 99.2%, transparent 100%);
+  animation:mbSpin 220s linear infinite reverse;
+  opacity:.5;
+}
+.mb-rings b:nth-child(4){
+  width:122%; aspect-ratio:1;
+  background:repeating-conic-gradient(from 0deg, rgba(246,206,140,.52) 0deg .65deg, transparent .65deg 3.6deg);
+  -webkit-mask-image:radial-gradient(circle, transparent 0 98.2%, #000 98.5% 99.6%, transparent 100%);
+  mask-image:radial-gradient(circle, transparent 0 98.2%, #000 98.5% 99.6%, transparent 100%);
+  animation:mbSpin 320s linear infinite;
+  opacity:.4;
+}
+@keyframes mbSpin{
+  from{ transform:translate(-50%,-50%) rotate(0deg); }
+  to{ transform:translate(-50%,-50%) rotate(360deg); }
+}
+
+/* 旋转光束：从中心扫出的扇形光，中心区域淡出，只在四周可见 */
+.mb-sweep{
+  inset:-22%;
+  background:conic-gradient(from 0deg at 50% 47%,
+    rgba(255,208,132,0) 0deg, rgba(255,208,132,0) 292deg,
+    rgba(255,212,140,.04) 316deg, rgba(255,230,180,.10) 338deg, rgba(255,208,132,.03) 354deg, rgba(255,208,132,0) 360deg);
+  -webkit-mask-image:radial-gradient(ellipse 66% 62% at 50% 47%, transparent 0 16%, #000 76%);
+  mask-image:radial-gradient(ellipse 66% 62% at 50% 47%, transparent 0 16%, #000 76%);
+  animation:mbSweep 36s linear infinite;
+  filter:blur(2px);
+}
+@keyframes mbSweep{ to{ transform:rotate(360deg); } }
+
+/* 横向扫描光带：自上而下缓慢扫过 */
+.mb-scan{
+  left:0; right:0; top:-160px; height:150px;
+  background:linear-gradient(180deg, rgba(255,214,142,0) 0%, rgba(255,214,142,.03) 40%, rgba(255,232,188,.09) 50%, rgba(255,214,142,.03) 60%, rgba(255,214,142,0) 100%);
+  -webkit-mask-image:linear-gradient(90deg, transparent 0%, #000 14%, #000 86%, transparent 100%);
+  mask-image:linear-gradient(90deg, transparent 0%, #000 14%, #000 86%, transparent 100%);
+  animation:mbScan 13s linear infinite;
+  mix-blend-mode:screen;
+}
+@keyframes mbScan{
+  0%{ transform:translateY(0); opacity:0; }
+  12%{ opacity:.9; }
+  88%{ opacity:.9; }
+  100%{ transform:translateY(760px); opacity:0; }
+}
+
+/* 四角 HUD 括角 */
+.mb-corners{
+  inset:12px;
+  background-image:
+    linear-gradient(#E8BE74,#E8BE74), linear-gradient(#E8BE74,#E8BE74),
+    linear-gradient(#E8BE74,#E8BE74), linear-gradient(#E8BE74,#E8BE74),
+    linear-gradient(#E8BE74,#E8BE74), linear-gradient(#E8BE74,#E8BE74),
+    linear-gradient(#E8BE74,#E8BE74), linear-gradient(#E8BE74,#E8BE74);
+  background-position:left top, left top, right top, right top, left bottom, left bottom, right bottom, right bottom;
+  background-size:30px 1.6px, 1.6px 30px, 30px 1.6px, 1.6px 30px, 30px 1.6px, 1.6px 30px, 30px 1.6px, 1.6px 30px;
+  background-repeat:no-repeat;
+  opacity:.62;
+  filter:drop-shadow(0 0 4px rgba(240,190,100,.35));
+}
+
+@media (prefers-reduced-motion:reduce){
+  .mb-aurora, .mb-stars, .mb-rings b, .mb-sweep, .mb-scan{ animation:none !important; }
+  .mb-scan{ opacity:0; }
+}
+@media print{
+  .map-bg{ display:none !important; }
+  .map-wrap{ overflow:visible; }
+  .card.core.map-dark .map-chart{ background:#fff !important; box-shadow:none !important; }
+}
+
+
+/* ---------- 30. 04 错配名单导出工具条（导出名单 CSV / 复制为表格） ---------- */
+.list-bar{display:flex;align-items:flex-start;justify-content:space-between;gap:10px 14px;flex-wrap:wrap}
+.list-bar .seg-note{flex:1 1 300px;min-width:0;margin-bottom:8px}
+.list-tools{display:flex;gap:6px;flex:0 0 auto;margin-bottom:8px}
+.list-tools .btn{white-space:nowrap}
+@media print{ .list-tools{display:none !important} }
+
+/* 3D 地图卡片打印时：画布仍打印 WebGL 实拍图（深底），卡片文字与图例必须回到浅底深字，否则淡金字在白纸上几乎看不见 */
+@media print{
+  .card.core.map-dark .seg-lab{color:#6B4F3A}
+  .card.core.map-dark .seg button{background:#fff;color:#4A3826;border-color:#C9BCA0;box-shadow:none}
+  .card.core.map-dark .map-legend{color:#6E6049}
+  .card.core.map-dark .map-legend em{color:#4A3826}
+  .card.core.map-dark .map-legend i{box-shadow:inset 0 0 0 1px rgba(74,56,38,.35)}
+  .card.core.map-dark .note{color:#6E6049;border-top-color:var(--line)}
+  .card.core.map-dark .note-l b{color:#4A3826}
+  .card.core.map-dark .m3d-hint{display:none}
+}
+
+/* 02 馆藏供给散点：与 04 同款的十字虚线跟随（容器作为定位参照） */
+#scatter{position:relative}
+
+/* ---------- 31. 产品化收尾：失败态 / 页脚版本 / 弹窗边界 / 01·04 读图字号放大一档 ---------- */
+/* 数据来源弹窗内的 5 条共享边界 */
+.src-bounds{margin:4px 0 0 18px;padding:0;font-size:12.5px;line-height:1.85;color:#5A4B36}
+.src-bounds li{margin:3px 0}
+/* 页脚版本号 */
+.ftr-ver{display:inline-block;margin-left:10px;padding:1px 8px;border:1px solid rgba(200,164,92,.45);border-radius:10px;
+  font-size:11.5px;letter-spacing:.4px;color:#E3C888;white-space:nowrap}
+/* 01 / 04 读图文字放大一档：图注、关系读数、名单表；答辩后排也能看清 */
+#c-map .note, #c-top .note, #c-grade .note, #c-fig .note{font-size:13.5px;line-height:1.85}
+#c-fig .seg-note{font-size:13.5px;line-height:1.9}
+#c-fig .hl-line{font-size:13.5px}
+.list-brick table{font-size:13.5px}
+/* 04 表格视图按钮行 */
+.fig-tools{display:flex;justify-content:flex-end;margin:-2px 0 6px}
+.fig-tools .btn{font-size:12.5px}
+@media print{ .fig-tools{display:none !important} }
+
+/* ---------- 详情抽屉：信息分块、说明栏流式排版、图表留白（V17） ---------- */
+.modal .kv{gap:10px 18px;margin:12px 0 10px}
+.modal .kv>div{min-width:0;overflow-wrap:anywhere}
+.modal .kv b{line-height:1.5;margin-bottom:1px}
+.dt-rec{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border:1px solid var(--line);border-radius:6px;background:rgba(255,253,249,.74);margin:0 0 8px}
+.dt-rec>div{padding:8px 10px;border-left:1px solid var(--line);min-width:0}
+.dt-rec>div:first-child{border-left:0}
+.dt-rec b{display:block;font-size:calc(10.5px * var(--dfs,1));font-weight:400;color:var(--muted);line-height:1.5;letter-spacing:.2px;margin-bottom:3px}
+.dt-rec .rec-tag{margin-left:0;font-size:calc(12.5px * var(--dfs,1));padding:1px 8px}
+.dt-rec .dt-num{font-size:calc(15px * var(--dfs,1));font-weight:600;color:var(--deep);line-height:1.35;font-variant-numeric:tabular-nums}
+.dt-note{margin:0 0 8px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:rgba(253,250,243,.72);font-size:calc(11.5px * var(--dfs,1));line-height:1.72;color:var(--muted)}
+.dt-row{display:grid;grid-template-columns:3.2em minmax(0,1fr);column-gap:8px;align-items:start}
+.dt-row+.dt-row{margin-top:4px}
+.dt-row b{font-family:var(--sans);font-size:inherit;font-weight:600;color:#8E7B5C;letter-spacing:.5px;white-space:nowrap;line-height:inherit}
+.dt-row p{margin:0;overflow-wrap:anywhere}
+.modal .banner{margin-bottom:6px}
+.dt-src{margin:0 0 6px;padding:6px 0 0;border-top:1px dashed var(--line);font-size:calc(10.5px * var(--dfs,1));line-height:1.68;color:var(--muted);overflow-wrap:anywhere}
+.modal .chart.sm{height:270px;margin-top:6px}
+.modal .dt-chart-note{margin-top:2px;padding-top:4px;border-top:0;line-height:1.65}
+@media(max-width:520px){
+  .dt-rec{grid-template-columns:1fr}
+  .dt-rec>div{border-left:0;border-top:1px solid var(--line);display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+  .dt-rec>div:first-child{border-top:0}
+  .dt-rec b{margin-bottom:0}
+  .dt-row{grid-template-columns:2.9em minmax(0,1fr);column-gap:6px}
+}
+@media print{
+  .dt-rec,.dt-note{border-color:#D9CDB5;background:#fff}
+}

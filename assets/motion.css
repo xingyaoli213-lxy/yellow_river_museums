@@ -1,0 +1,48 @@
+/* ============================================================
+   黄河流域博物馆供需错配诊断分析平台 · 动效层（motion.css）
+   2026-12-14
+
+   【只做四件事】
+   1. 页面进入时整体淡入（消除 5 个 html 互跳时的硬白闪）
+   2. 分区滚动进场（往下滚，一块一块展开）
+   3. KPI 数字从 0 滚到目标值（由 motion.js 驱动）
+   4. 顶栏水波横移（已在 ui.css，这里只管关掉）
+
+   【两条保险】
+   · 全部包在 prefers-reduced-motion: no-preference 里，系统开了“减少动态效果”
+     就自动一条都不生效；
+   · 打印时全部关掉，不会印出半截动画。
+   ============================================================ */
+
+/* 页面淡入：只作用于 .layout，不碰 body，
+   避免 opacity 动画把 position:fixed 的遮罩层带偏 */
+@keyframes pageIn{
+  from{opacity:0;transform:translateY(5px)}
+  to{opacity:1;transform:none}
+}
+.layout{animation:pageIn .3s cubic-bezier(.22,.8,.3,1) both}
+
+/* 分区进场：初始隐藏由 JS 加 .mo-ready 后才生效，
+   JS 没跑起来时内容照常显示，不会白屏 */
+html.mo-ready .sect{
+  opacity:0;
+  transform:translateY(10px);
+  transition:opacity .52s cubic-bezier(.22,.8,.3,1),
+             transform .52s cubic-bezier(.22,.8,.3,1);
+}
+html.mo-ready .sect.mo-in{opacity:1;transform:none}
+
+/* KPI 数字滚动时保持等宽，避免位数变化把排版推来推去 */
+.kpi b i,.kpi b{font-variant-numeric:tabular-nums}
+
+@media (prefers-reduced-motion: reduce){
+  .layout{animation:none}
+  .hdr::before{animation:none}
+  html.mo-ready .sect{opacity:1;transform:none;transition:none}
+}
+
+@media print{
+  .layout{animation:none}
+  .hdr::before{animation:none}
+  html.mo-ready .sect{opacity:1;transform:none;transition:none}
+}

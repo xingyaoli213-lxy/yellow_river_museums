@@ -1,0 +1,123 @@
+/* assets/tour.css — 平台导览 3.1（实景引导：直接在真实页面上标出目标、带着用户操作）
+   不进全屏浮层、不加暗色遮罩、不锁页面滚动：只画一圈金框 + 一条可收起的底部引导条。
+   颜色与版式沿用平台已有的暖金 / 砖红；系统开启「减少动态效果」时关闭动画；打印隐藏。 */
+
+.tg-root{position:fixed;inset:0;z-index:90;pointer-events:none;
+  font-family:var(--sans,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif);
+  color:#4A3C2B;text-align:left;-webkit-font-smoothing:antialiased}
+.tg-root[hidden]{display:none}
+
+/* ---------- 目标高亮框（不遮罩、不拦截点击，目标本身照常可点） ---------- */
+/* 3.2：位置不做过渡（逐帧跟随滚动，不再滞后）；只做淡入；层级在引导条之下 */
+.tg-ring{position:fixed;z-index:1;box-sizing:border-box;border-radius:12px;pointer-events:none;
+  border:2px solid var(--gold,#C8A45C);
+  box-shadow:0 0 0 4px rgba(200,164,92,.22),0 0 0 9px rgba(200,164,92,.10),0 10px 28px -8px rgba(70,44,16,.22);
+  will-change:left,top,width,height;transition:opacity .16s ease;animation:tgRingIn .2s ease both}
+.tg-ring[hidden]{display:none}
+@keyframes tgRingIn{from{opacity:0}to{opacity:1}}
+.tg-ring::before{content:"";position:absolute;inset:-3px;border-radius:14px;pointer-events:none;
+  border:2px solid rgba(176,74,58,.55);animation:tgPulse 2.1s ease-out infinite}
+.tg-ring::after{content:"";position:absolute;inset:0;border-radius:10px;pointer-events:none;
+  background:rgba(227,200,136,.07)}
+.tg-badge{position:absolute;left:-11px;top:-11px;z-index:2;width:23px;height:23px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;font-style:normal;font-size:12px;font-weight:700;
+  font-variant-numeric:tabular-nums;color:#FFF7EA;background:var(--brick,#B04A3A);
+  border:1.5px solid #FFF6E4;box-shadow:0 2px 6px rgba(40,20,8,.32)}
+.tg-root[data-kind="see"] .tg-badge{background:#8A6A2E}
+.tg-root[data-kind="end"] .tg-badge{background:#6B4F3A}
+.tg-cue{position:absolute;z-index:2;display:inline-block;white-space:nowrap;font-size:12px;line-height:1.3;
+  padding:3px 10px;border-radius:12px;color:#FFF8EC;background:var(--brick,#B04A3A);font-weight:600;letter-spacing:.3px;
+  box-shadow:0 3px 10px -2px rgba(70,30,12,.45);border:1px solid rgba(255,246,228,.55)}
+.tg-cue[hidden]{display:none}
+
+/* ---------- 引导条：位置由 tour.js 按每步关注点现算（左中 / 右中 / 底部居中），这里只是默认底部 ---------- */
+.tg-card{position:fixed;z-index:2;left:0;right:0;bottom:16px;margin:0 auto;
+  width:min(760px,calc(100vw - 24px));box-sizing:border-box;pointer-events:auto;
+  background:
+    repeating-linear-gradient(0deg,rgba(200,164,92,.035) 0 1px,transparent 1px 4px),
+    linear-gradient(180deg,#FEFBF4 0%,#FBF3E3 100%);
+  border:1px solid rgba(200,164,92,.72);border-top:3px solid var(--gold,#C8A45C);border-radius:12px;
+  box-shadow:0 18px 44px -18px rgba(30,20,10,.58),0 2px 10px rgba(30,20,10,.10);
+  transition:opacity .2s ease}
+.tg-root[data-kind="act"] .tg-card{border-top-color:var(--brick,#B04A3A)}
+.tg-root.is-min .tg-card{display:none}
+
+.tg-head{display:flex;align-items:center;gap:8px;padding:7px 12px 6px 14px;border-bottom:1px solid rgba(200,164,92,.28)}
+.tg-no{font-size:11.5px;letter-spacing:.8px;color:#8A785E;white-space:nowrap}
+.tg-no b{font-family:var(--serif,Georgia,"Songti SC",serif);font-size:15px;color:var(--brick,#B04A3A);margin:0 1px}
+.tg-track{flex:1 1 auto;height:3px;border-radius:2px;background:rgba(200,164,92,.24);overflow:hidden;min-width:30px}
+.tg-track i{display:block;height:100%;width:0;border-radius:2px;background:linear-gradient(90deg,#C8A45C,#B04A3A);
+  transition:width .3s cubic-bezier(.22,.8,.3,1)}
+.tg-min,.tg-exit{flex:none;font-family:inherit;font-size:12px;line-height:1.3;padding:3px 9px;border-radius:13px;cursor:pointer;
+  background:#FFFDF8;color:#6B4F3A;border:1px solid rgba(107,79,58,.36);transition:background .15s,color .15s,border-color .15s}
+.tg-min:hover{background:#F3E8D2;border-color:#B08A55}
+.tg-exit{color:var(--brick,#B04A3A);border-color:rgba(176,74,58,.5);font-weight:600;background:#FFFBF5}
+.tg-exit:hover{background:var(--brick,#B04A3A);border-color:var(--brick,#B04A3A);color:#FFF7EA}
+.tg-min:focus-visible,.tg-exit:focus-visible,.tg-btn:focus-visible,.tg-pill button:focus-visible{outline:2px solid #8A6A2E;outline-offset:2px}
+
+.tg-body{display:flex;align-items:flex-end;gap:14px;padding:9px 14px 11px 14px}
+.tg-txt{flex:1 1 auto;min-width:0}
+.tg-root.tg-swap .tg-txt{animation:tgSwap .26s ease both}
+@keyframes tgSwap{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
+.tg-chip{display:inline-block;font-size:11px;line-height:18px;letter-spacing:1px;padding:0 8px;border-radius:10px;margin-bottom:2px;
+  color:#8F3A2C;border:1px solid rgba(176,74,58,.42);background:rgba(176,74,58,.06)}
+.tg-root[data-kind="act"] .tg-chip{background:var(--brick,#B04A3A);color:#FFF7EA;border-color:var(--brick,#B04A3A)}
+.tg-root[data-kind="end"] .tg-chip{color:#6B4F3A;border-color:rgba(107,79,58,.42);background:rgba(107,79,58,.07)}
+.tg-title{display:block;font-family:var(--serif,Georgia,"Songti SC",serif);font-size:15.5px;line-height:1.45;
+  color:#2F2216;letter-spacing:.3px;font-weight:700}
+.tg-desc{margin:2px 0 0;font-size:12.6px;line-height:1.7;color:#4A3C2B}
+.tg-ok{margin-top:4px;display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;color:#2F6A4A;
+  background:rgba(63,127,143,.09);border:1px solid rgba(47,106,74,.32);border-radius:10px;padding:1px 9px}
+.tg-ok[hidden]{display:none}
+
+.tg-btns{flex:none;display:flex;align-items:center;gap:8px;padding-bottom:1px}
+.tg-btn{font-family:inherit;font-size:12.5px;line-height:1.4;padding:7px 14px;border-radius:18px;cursor:pointer;white-space:nowrap;
+  border:1px solid #6B4F3A;background:#FFFDF8;color:#6B4F3A;transition:background .15s,color .15s,transform .12s,border-color .15s}
+.tg-btn:hover{background:#F3E8D2;transform:translateY(-1px)}
+.tg-btn[hidden]{display:none}
+.tg-prev{border-color:rgba(107,79,58,.36);color:#6B5A44;padding:7px 11px}
+.tg-next{background:var(--brick,#B04A3A);border-color:var(--brick,#B04A3A);color:#FFF7EA;font-weight:600}
+.tg-next:hover{background:#93382B;border-color:#93382B;color:#fff}
+.tg-root[data-kind="act"] .tg-next{box-shadow:0 0 0 3px rgba(176,74,58,.16)}
+.tg-root.is-done .tg-next{background:#2F6A4A;border-color:#2F6A4A;box-shadow:none}
+
+/* ---------- 收起后的悬浮小条（继续 / 退出 都还在） ---------- */
+.tg-pill{position:fixed;z-index:3;right:16px;bottom:16px;display:flex;align-items:center;pointer-events:auto;
+  background:#FEFBF4;border:1px solid rgba(200,164,92,.8);border-top:2px solid var(--gold,#C8A45C);border-radius:22px;
+  box-shadow:0 10px 26px -12px rgba(30,20,10,.5),0 2px 8px rgba(30,20,10,.12);overflow:hidden}
+.tg-pill[hidden]{display:none}
+.tg-pill button{font-family:inherit;border:0;background:none;cursor:pointer;display:inline-flex;align-items:center;gap:5px;
+  font-size:12.5px;line-height:1.3;padding:8px 12px;color:#4A3C2B;transition:background .15s}
+.tg-pill button:hover{background:#F6ECD8}
+.tg-pill-open b{font-family:var(--serif,Georgia,"Songti SC",serif);font-size:13px;color:#8F3A2C;letter-spacing:.3px}
+.tg-pill-open span{font-size:12px;color:#8A785E;font-variant-numeric:tabular-nums}
+.tg-pill-open em{font-style:normal;font-weight:600;color:var(--brick,#B04A3A)}
+.tg-pill-exit{color:var(--brick,#B04A3A) !important;border-left:1px solid rgba(200,164,92,.4) !important;font-weight:600}
+
+@keyframes tgPulse{0%{transform:scale(1);opacity:.7}72%{transform:scale(1.028);opacity:0}100%{transform:scale(1.028);opacity:0}}
+
+/* ---------- 窄屏（≤768px，与平台手机版式同一断点）：引导条贴底占满，按钮换行 ---------- */
+@media(max-width:768px){
+  .tg-card{left:8px;right:8px;bottom:8px;margin:0;width:auto}
+  .tg-body{flex-direction:column;align-items:stretch;gap:8px;padding:8px 12px 10px}
+  .tg-title{font-size:14.5px}
+  .tg-desc{font-size:12px;line-height:1.65}
+  .tg-btns{justify-content:flex-end}
+  .tg-btn{padding:6px 12px;font-size:12px}
+  .tg-pill{right:8px;bottom:8px}
+  .tg-min{padding:3px 7px}
+}
+@media(max-width:420px){
+  .tg-exit{padding:3px 7px;font-size:11.5px}
+  .tg-no{font-size:11px}
+}
+
+/* 系统开启「减少动态效果」：关掉脉冲与过渡 */
+@media (prefers-reduced-motion: reduce){
+  .tg-root *,.tg-root *::before,.tg-root *::after{animation:none !important;transition:none !important}
+}
+
+/* 打印时导览不出现 */
+@media print{
+  .tg-root{display:none !important}
+}

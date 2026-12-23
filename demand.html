@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>03 需求趋势 · 黄河流域博物馆供需错配诊断分析平台</title>
 <link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/theme.css">
+<link rel="stylesheet" href="assets/museum3d.css">
+<link rel="stylesheet" href="assets/ui.css">
+<link rel="stylesheet" href="assets/motion.css">
 </head>
 <body>
 <div class="layout">
@@ -12,10 +16,12 @@
   <main class="main">
     <div class="page-head"><h2><span class="no">03</span>需求趋势</h2></div>
     <div class="filterbar" id="filter-bar"></div>
-    <div class="card">
-      <h3>2019—2025 七年参观量趋势<span class="h3-tip">默认 2025 年到访 Top 8；左侧可自由勾选</span></h3>
+    <div class="modnav" id="steps"></div>
+    <section class="sect" id="s-1">
+    <div class="card core" id="c-trend">
+      <h3 data-help="trend">2019—2025 七年参观量趋势<span class="h3-tip">默认 2025 年到访 Top 8，左侧可勾选；纵轴为对数刻度</span></h3>
       <div class="trend-wrap">
-        <aside class="mk-panel">
+        <aside class="mk-panel" id="mk-panel">
           <div class="mk-head">
             <span>勾选博物馆</span>
             <em id="mk-cnt">0 / 42</em>
@@ -27,180 +33,298 @@
           <div class="mklist" id="mk-list"></div>
         </aside>
         <div class="trend-main">
-          <div class="fig-ctrl">
-            <div class="seg" id="axis-switch">
-              <span class="seg-lab">Y 轴</span>
-              <button class="on" data-a="linear">线性</button>
-              <button data-a="log">对数</button>
-            </div>
-            <span class="h3-tip" style="margin-left:auto">对数轴用于压平秦陵千万级极值，看清中小馆曲线形状</span>
-          </div>
           <div class="chart tall" id="trend"></div>
           <div class="note" id="n-trend"></div>
         </div>
       </div>
     </div>
-    <div class="card">
-      <h3>疫后恢复率排名<span data-cnt="（{n} 家）|（当前 {n} 家）">（42 家）</span><span class="h3-tip">1.0 = 回到 2019 年水平，越往左越没恢复</span></h3>
-      <div class="fig-ctrl">
-        <div class="seg" id="rec-switch">
-          <span class="seg-lab">口径</span>
-          <button class="on" data-r="r25">恢复率 2025/2019（主）</button>
-          <button data-r="r23">恢复率 2023/2019（辅）</button>
-        </div>
-      </div>
+    </section>
+    <section class="sect" id="s-2">
+    <div class="card" id="c-rec">
+      <h3 data-help="recovery">疫后恢复形态：放开首年 → 最新年<span data-cnt="（{n} 家）|（当前 {n} 家）">（42 家）</span><span class="h3-tip">竖虚线 = 2019 年水平；空心点 = 2023/2019，实心点 = 2025/2019；向右为上升，向左为回落</span></h3>
       <div class="chart tall" id="recovery"></div>
       <div class="note" id="n-recovery"></div>
     </div>
+    <div class="card" id="c-recsum">
+      <h3>恢复形态小结<span class="h3-tip">以 1.0（2019 年水平）为界，两期交叉分四类</span></h3>
+      <p class="rec-lead" id="rec-lead"></p>
+      <div class="rec-grid" id="rec-sum"></div>
+    </div>
+    </section>
   </main>
 </div>
 <div id="modal-root"></div>
 <script src="data/data.js"></script>
 <script src="assets/app.js"></script>
+<script src="assets/museum3d.js"></script>
 <script src="assets/compare.js"></script>
 <script>
 const A = App;
-let logAxis = false, recMode = 'r25';
+/* 本页是 2019—2025 七年趋势，年份筛选没有意义（原先只画一条无标签竖线），故隐藏年份控件；
+   到访口径固定 2025。省份与搜索仍有效（影响恢复形态图与左侧勾选列表）。*/
+A.filterCfg = { q: 'on', prov: 'on', year: 'off' };
 let selected = null; // Set 馆名，默认 2025 到访 Top 8
-function defaultSel() {
-  const top8 = A.museums.slice().sort((a, b) => b.visits_2025 - a.visits_2025).slice(0, 8).map(m => m.museum);
-  return new Set(top8);
+let touched = false;  // 用户手动改过勾选后，省份切换不再自动改选，尊重用户意图
+let lastProv = A.state.province;
+// 按省取到访 Top 8：切省份时若用户没手动选馆，自动换成该省的馆，
+// 否则"选了甘肃，图上还是陕西那几家"看起来像省份筛选没生效
+function selForProv(p) {
+  const pool = (p === '全部' ? A.museums : A.museums.filter(m => m.province === p))
+    .slice().sort((a, b) => b.visits_2025 - a.visits_2025);
+  return new Set(pool.slice(0, 8).map(m => m.museum));
 }
+A.steps([
+  { t: '七年走势', d: '选馆、趋势', to: 's-1' },
+  { t: '恢复形态', d: '2023 → 2025', to: 's-2' }
+]);
+A.cardHelp({
+  trend: { t: '七年参观量趋势', items: [
+    '趋势图默认选 2025 年到访量前 8 家；左侧可改选，最多 8 家。',
+    '切换省份自动换成该省前 8 家，手动勾选后不再跟随。',
+    '纵轴固定为对数刻度，千万级与万级馆同图可读。',
+    '灰色区间为 2020—2022 年疫情期。'
+  ] },
+  recovery: { t: '疫后恢复形态', items: [
+    '恢复率 = 当年到访 ÷ 2019 年到访，1.0 为疫前水平。',
+    '每行一家馆，空心点为 2023 年、实心点为 2025 年，按 2025 年降序排列。',
+    '连线向右为 2024—2025 年继续增长，向左为放开首年冲高后回落。',
+    '下方小结以 1.0 为界分四类：持续在线 / 低位回升 / 高位回落 / 双期未复。'
+  ] }
+});
 A.boot(2, () => {
-  selected = selected || defaultSel();
+  // 首屏：从别页带着省份进来时直接选该省 Top 8，否则一进来就是空图
+  selected = selected || selForProv(A.state.province);
   A.ensureEcharts(render);
 });
-A.on('filter', () => A.ensureEcharts(render));
+A.on('filter', () => {
+  if (!touched && A.state.province !== lastProv) { selected = selForProv(A.state.province); renderMkList(); }
+  lastProv = A.state.province;
+  A.ensureEcharts(render);
+});
 A.on('highlight', () => A.ensureEcharts(render));
 A.on('compare', renderMkList);
-document.getElementById('axis-switch').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return;
-  logAxis = b.dataset.a === 'log';
-  document.querySelectorAll('#axis-switch button').forEach(x => x.classList.toggle('on', x === b));
-  A.ensureEcharts(renderTrend);
-});
-document.getElementById('rec-switch').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return;
-  recMode = b.dataset.r;
-  document.querySelectorAll('#rec-switch button').forEach(x => x.classList.toggle('on', x === b));
-  A.ensureEcharts(renderRecovery);
-});
-function render() { A.syncCounts(); renderMkList(); renderTrend(); renderRecovery(); }
+function render() { A.syncCounts(); renderMkList(); renderTrend(); renderRecovery(); renderRecSum(); }
 
 function renderMkList() {
   const box = document.getElementById('mk-list');
   if (!box) return;
   // 修：A.SHORT2FULL 的键是简称，直接用会匹配不到 m.province（全称）
   const provs = Object.values(A.SHORT2FULL);
+  const q = (A.state.q || '').trim();
   box.innerHTML = provs.map(pf => {
-    const ms = A.museums.filter(m => m.province === pf);
+    const ms = A.museums.filter(m => m.province === pf && A.matchQ(m, q));
     if (!ms.length) return '';
     return '<div class="mk-p">' + A.short(pf) + '<em>' + ms.length + '</em></div>' +
       ms.map(m => '<label class="mk-i" title="' + m.museum + '"><input type="checkbox" data-t="sel" ' +
         (selected.has(m.museum) ? 'checked' : '') + ' value="' + m.museum + '"><span>' + m.museum + '</span></label>').join('');
   }).join('');
+  if (!box.querySelector('.mk-i')) box.innerHTML = '<div class="mk-none">没有匹配的馆，清除搜索词试试</div>';
   const cnt = document.getElementById('mk-cnt');
   if (cnt) cnt.textContent = selected.size + ' / ' + A.museums.length;
   box.querySelectorAll('input[data-t=sel]').forEach(i => i.addEventListener('change', () => {
+    touched = true; // 手动勾选后不再跟随省份自动改选
     if (i.checked) selected.add(i.value); else selected.delete(i.value);
     const c2 = document.getElementById('mk-cnt');
     if (c2) c2.textContent = selected.size + ' / ' + A.museums.length;
     A.ensureEcharts(renderTrend);
   }));
 }
-document.getElementById('mk-top8').addEventListener('click', () => { selected = defaultSel(); renderMkList(); A.ensureEcharts(renderTrend); });
-document.getElementById('mk-clear').addEventListener('click', () => { selected = new Set(); renderMkList(); A.ensureEcharts(renderTrend); });
+document.getElementById('mk-top8').addEventListener('click', () => { touched = true; selected = selForProv(A.state.province); renderMkList(); A.ensureEcharts(renderTrend); });
+document.getElementById('mk-clear').addEventListener('click', () => { touched = true; selected = new Set(); renderMkList(); A.ensureEcharts(renderTrend); });
 
 function renderTrend() {
+  /* 窄屏：右侧竖排图例会吃掉三分之一绘图区，改到底部横排 + 缩小轴标签 */
+  const nar = A.narrow('trend');
   const provFilter = A.state.province === '全部' ? null : A.state.province;
   const names = Array.from(selected).filter(n => {
     const m = A.museum(n);
-    return m && (!provFilter || m.province === provFilter);
+    return m && (!provFilter || m.province === provFilter) && A.matchQ(m, A.state.q);
   });
+  const q = (A.state.q || '').trim();
+  if (A.empty('trend', names.length ? null : {
+    t: selected.size ? (q ? '所选馆里没有匹配「' + q + '」的' : '所选馆不在当前省份筛选内') : '还没有选择任何馆',
+    s: selected.size
+      ? (q ? '改关键词或清除搜索词；左侧列表已按关键词过滤' : '当前省筛选：' + A.short(A.state.province) + '｜换选该省的馆，或点顶部「一键清除」还原省份')
+      : '在左侧勾选馆名，或点「2025 Top 8」快速选中年到访量前 8 家'
+  })) return;
   const hl = A.hlOf(names);
   const series = names.map(n => ({
-    type: 'line', name: n, symbolSize: 5.5, smooth: .18, connectNulls: false,
+    type: 'line', name: n, symbolSize: 5.5, smooth: .18, connectNulls: false, clip: true,
     lineStyle: { width: 2, opacity: hl && n !== hl ? .16 : 1 },
     itemStyle: { opacity: hl && n !== hl ? .16 : 1 },
     emphasis: { focus: 'series', lineStyle: { width: 3 } },
     data: A.YEARS.map(y => {
       const r = A.yr(n, y);
-      return r ? (logAxis && r.visits === 0 ? null : r.visits) : null;
+      return r && r.visits > 0 ? r.visits : null;   /* 对数轴不能取 0，0 值年份断开 */
     })
   }));
-  // 疫情区与参考年只画一次，避免 8 条重叠线反复叠加
+  // 疫情区只画一次，避免 8 条重叠线反复叠加
   if (series.length) {
     series[0].markArea = { silent: true, itemStyle: { color: 'rgba(107,79,58,.075)' },
-      label: { show: true, position: 'insideTop', color: '#8A7B62', fontSize: 10.5, formatter: '疫情期 2020—2022' },
+      label: { show: !nar, position: 'insideTop', color: '#6E6049', fontSize:12, formatter: '疫情期 2020—2022' },
       data: [[{ xAxis: '2020' }, { xAxis: '2022' }]] };
-    // 竖线标签会被自动旋转，且末年份会与右侧图例相撞 —— 只画线，年份由 X 轴刻度与图注交代
-    series[0].markLine = { silent: true, symbol: 'none', label: { show: false },
-      lineStyle: { color: '#B04A3A', type: 'dashed', width: 1.3, opacity: .75 }, data: [{ xAxis: A.state.year + '' }] };
   }
+  /* 对数轴按当前选中馆的取值范围收紧，否则 1000 到 1万 之间会空出一大块 */
+  const vs = [];
+  names.forEach(n => A.YEARS.forEach(y => { const r = A.yr(n, y); if (r && r.visits > 0) vs.push(r.visits); }));
+  const yMin = vs.length ? Math.max(0.05, Math.min.apply(null, vs) * .7) : 1;
+  const yMax = vs.length ? Math.max.apply(null, vs) * 1.5 : 100;
   const c = A.set('trend', {
     color: A.PALETTE,
     tooltip: { trigger: 'axis', formatter: ps => {
       let h = '<b>' + ps[0].axisValue + ' 年</b>';
       ps.forEach(p => { h += '<br>' + p.marker + p.seriesName + '：' + A.fmt1(p.value) + ' 万人次'; });
-      return h + '<br><span style="font-size:10px;color:#8A7B62">' + A.SOURCE + '｜2020—2022 疫情期不可与 2019 直接比较；' + A.state.year + ' 年以参考线标出</span>';
+      return h + '<br><span style="font-size:12px;color:#6E6049">2020—2022 为疫情期，不宜与 2019 直接比较</span>';
     } },
-    legend: { orient: 'vertical', right: 2, top: 6, itemGap: 7, itemWidth: 11, itemHeight: 8,
-      type: 'scroll', textStyle: { fontSize: 11, color: '#6B4F3A' }, pageIconSize: 9, pageTextStyle: { fontSize: 10, color: '#8A7B62' } },
-    grid: { left: 58, right: 172, top: 26, bottom: 34 },
+    legend: nar
+      ? { type: 'scroll', orient: 'horizontal', left: 4, right: 4, bottom: 0, itemGap: 9, itemWidth: 9, itemHeight: 7,
+          textStyle: { fontSize:12, color: '#6B4F3A' }, pageIconSize: 8, pageTextStyle: { fontSize:12, color: '#6E6049' } }
+      : { orient: 'vertical', right: 2, top: 6, itemGap: 7, itemWidth: 11, itemHeight: 8,
+          type: 'scroll', textStyle: { fontSize:12, color: '#6B4F3A' }, pageIconSize: 9, pageTextStyle: { fontSize:12, color: '#6E6049' } },
+    grid: nar ? { left: 38, right: 12, top: 22, bottom: 78 } : { left: 58, right: 172, top: 26, bottom: 34 },
     xAxis: { type: 'category', boundaryGap: false, data: A.YEARS.map(String),
-      axisLabel: { color: '#8A7B62' }, axisLine: { lineStyle: { color: '#D9C9A6' } }, axisTick: { show: false } },
-    yAxis: { type: logAxis ? 'log' : 'value', name: '万人次', nameTextStyle: { color: '#6B4F3A', fontSize: 11.5 },
-      axisLabel: { color: '#8A7B62', formatter: v => v >= 10000 ? (v / 10000) + '万' : v },
+      axisLabel: nar ? { color: '#6E6049', fontSize:12, interval: 1 } : { color: '#6E6049' },
+      axisLine: { lineStyle: { color: '#D9C9A6' } }, axisTick: { show: false } },
+    yAxis: { type: 'log', min: yMin, max: yMax, name: '万人次（对数）', nameTextStyle: { color: '#6B4F3A', fontSize:12 },
+      /* min/max 是按数据收的，端点常是 17.25、1742 这种非整值 —— 只显示中间刻度 */
+      axisLabel: { color: '#6E6049', formatter: v => v >= 10000 ? (v / 10000) + '万' : v,
+        showMinLabel: false, showMaxLabel: false },
+      splitLine: { lineStyle: { color: '#F1E8D6' } },
       axisLine: { show: false }, splitLine: { lineStyle: { color: '#F1E8D6' } } },
     series
   }, true);
-  A.note('n-trend', A.noteHtml('指标：年参观量（万人次），2019—2025 七年' + (names.length ? '，当前展示 ' + names.length + ' 家' : '，当前未选馆'),
-    logAxis ? '对数 Y 轴下，参观量为 0 的年份（韩城市博物馆 2022、喇家遗址博物馆 2020）不显示，可切线性轴查看；秦始皇帝陵博物院 1122.1/1161.0/1097.7 连续千万级保留未剔除' :
-    '秦始皇帝陵博物院连续千万级（2023=1122.1、2024=1161.0、2025=1097.7）使其余馆曲线贴近底部，可切对数轴观察；2020—2022 疫情期断崖下降'));
+  A.note('n-trend', A.noteHtml('年参观量（万人次），2019—2025' + (names.length ? '，当前展示 ' + names.length + ' 家' : '，当前未选馆'),
+    '纵轴为对数刻度；到访为 0 的年份断开；秦始皇帝陵博物院千万级为实际值，保留未剔除'));
+}
+
+/* 恢复形态：一行一馆，空心点 2023、实心点 2025，按 2025 降序 —— 一张图同时给出位次与两年走向 */
+function recRows() {
+  return A.filtered()
+    .map(m => ({ m, a: m.recovery_2023_vs_2019, b: m.recovery_2025_vs_2019 }))
+    .filter(x => x.a != null && x.b != null)
+    .sort((p, q) => q.b - p.b);
+}
+function recKind(r) {
+  if (r.b >= 1) return r.a >= 1 ? '持续在线' : '低位回升';
+  return r.a >= 1 ? '高位回落' : '双期未复';
 }
 
 function renderRecovery() {
-  const key = recMode === 'r25' ? 'recovery_2025_vs_2019' : 'recovery_2023_vs_2019';
-  const label = recMode === 'r25' ? '2025/2019' : '2023/2019';
-  const ms = A.filtered();
-  const medVis = A.median(A.museums.map(m => m.visits_2025));
-  const rows = ms.map(m => ({ m, r: m[key] })).filter(x => x.r !== null && x.r !== undefined)
-    .sort((a, b) => b.r - a.r);
+  const rows = recRows();
+  if (A.empty('recovery', rows.length ? null : A.EMPTY_ALL)) return;
+  const nar = A.narrow('recovery');
   const hl = A.hlOf(rows.map(r => r.m.museum));
-  // 42 家一行一条，高度随条数走，避免 520px 里挤 42 根条
+  // 42 家一行一条，高度随条数走，避免 520px 里挤 42 行
   const el = document.getElementById('recovery');
-  if (el) el.style.height = Math.max(300, rows.length * 16 + 62) + 'px';
-  const c = A.set('recovery', {
+  if (el) el.style.height = Math.max(320, rows.length * 16 + 66) + 'px';
+  const vals = [];
+  rows.forEach(r => { vals.push(r.a, r.b); });
+  const xMin = Math.max(0.05, Math.min.apply(null, vals) * 0.7);
+  const xMax = Math.max.apply(null, vals) * 1.5;
+  A.set('recovery', {
+    /* custom 序列的图形由 renderItem 直接画，不参与入场动画，避免整行「飞入」 */
+    animation: false,
     tooltip: { trigger: 'item', formatter: p => {
-      const d = rows[p.dataIndex];
-      const low = d.r < 1 && d.m.visits_2025 < medVis;
-      return '<b>' + d.m.museum + '</b><br>恢复率 ' + label + '：' + A.fmtPct(d.r) +
-        '<br>2019 年到访：' + A.fmt1(d.m.visits_2019) + ' 万人次｜2025 年：' + A.fmt1(d.m.visits_2025) + ' 万人次' +
-        (low ? '<br><span style="color:#B04A3A">未恢复且 2025 到访低于 42 家中位数 → 低活跃·候选盘活</span>' : '') +
-        '<br><span style="font-size:10px;color:#8A7B62">点击查看馆详情｜' + A.SOURCE + '</span>';
+      const r = rows[p.dataIndex]; if (!r) return '';
+      const d = r.b - r.a;
+      return '<b>' + r.m.museum + '</b><br>' +
+        '2023/2019：' + A.fmtPct(r.a) + '<br>' +
+        '2025/2019：' + A.fmtPct(r.b) + '（' + recKind(r) + '）<br>' +
+        '<span style="color:' + (d >= 0 ? '#6B4F3A' : '#B04A3A') + '">两年变化 ' + (d >= 0 ? '+' : '') + Math.round(d * 100) + ' 个百分点</span>' +
+        '<br>2019 年到访：' + A.fmt1(r.m.visits_2019) + ' 万人次｜2025 年：' + A.fmt1(r.m.visits_2025) + ' 万人次' +
+        '<br><span style="font-size:12px;color:#6E6049">点击查看馆详情</span>';
     } },
-    grid: { left: 152, right: 66, top: 8, bottom: 34 },
-    xAxis: { type: 'value', name: '恢复率（1 = 疫前水平）', nameLocation: 'middle', nameGap: 26,
-      nameTextStyle: { color: '#6B4F3A', fontSize: 11.5 },
-      axisLabel: { color: '#8A7B62', formatter: v => Math.round(v * 100) + '%' },
+    grid: { left: nar ? 92 : 168, right: nar ? 52 : 68, top: 16, bottom: 42 },
+    xAxis: { type: 'log', min: xMin, max: xMax, name: '恢复率（1 = 2019 年水平）', nameLocation: 'middle', nameGap: 26,
+      nameTextStyle: { color: '#6B4F3A', fontSize: nar ? 10.5 : 11.5 },
+      /* min/max 按数据收紧，端点常是非整值 —— 只显示中间刻度 */
+      /* 对数轴会自动插入 0.2/0.5/2/5 等中间刻度，只给 10%/100%/1000% 出字，避免「10% 1000%」挤在一起 */
+      axisLabel: { color: '#6E6049', fontSize: 12,
+        formatter: v => (v === 0.1 || v === 1 || v === 10) ? Math.round(v * 100) + '%' : '' },
       axisLine: { show: false }, splitLine: { lineStyle: { color: '#F1E8D6' } } },
     yAxis: { type: 'category', inverse: true, data: rows.map(r => r.m.museum),
-      axisLabel: { color: '#6B4F3A', fontSize: 10.5 }, axisLine: { lineStyle: { color: '#D9C9A6' } }, axisTick: { show: false } },
-    series: [{ type: 'bar', name: '恢复率', data: rows.map(r => r.r), barMaxWidth: 11,
-      itemStyle: { color: p => hl ? (rows[p.dataIndex].m.museum === hl
-        ? (rows[p.dataIndex].r >= 1 ? '#6B4F3A' : '#A98A5E') : '#DCD3C4')
-        : (rows[p.dataIndex].r >= 1 ? '#6B4F3A' : '#A98A5E') },
-      label: { show: true, position: 'right', fontSize: 9.5,
-        color: p => hl && rows[p.dataIndex].m.museum !== hl ? '#C9C0B2' : '#8A7B62',
-        formatter: p => Math.round(p.value * 100) + '%' },
-      markLine: { silent: true, symbol: 'none', label: { formatter: '疫前水平 1.0', fontSize: 10, color: '#B04A3A', position: 'end' },
-        lineStyle: { color: '#B04A3A', type: 'dashed' }, data: [{ xAxis: 1 }] } }]
+      axisLabel: { color: '#6B4F3A', fontSize: 12.5, width: nar ? 84 : 152, overflow: 'truncate' },
+      axisLine: { lineStyle: { color: '#D9C9A6' } }, axisTick: { show: false } },
+    series: [{
+      type: 'custom',
+      cursor: 'pointer',
+      renderItem: (params, api) => {
+        const i = params.dataIndex, r = rows[i];
+        const y0 = api.coord([r.a, i])[1];
+        const x1 = api.coord([r.a, i])[0];
+        const x2 = api.coord([r.b, i])[0];
+        const dim = hl && r.m.museum !== hl;
+        return { type: 'group', children: [
+          { type: 'line', shape: { x1: x1, y1: y0, x2: x2, y2: y0 },
+            style: { stroke: x2 >= x1 ? '#8C7A5E' : '#B04A3A', lineWidth: 1.4, opacity: dim ? .16 : .5 } },
+          { type: 'circle', shape: { cx: x1, cy: y0, r: 3 },
+            style: { fill: '#FBF6EC', stroke: '#8A7657', lineWidth: 1.4, opacity: dim ? .22 : 1 } },
+          { type: 'circle', shape: { cx: x2, cy: y0, r: 4.3 },
+            style: { fill: r.b >= 1 ? '#6B4F3A' : '#A98A5E', stroke: '#FBF6EC', lineWidth: 1.2, opacity: dim ? .22 : 1 } },
+          /* 标签永远放在两点之外侧：向右上升 → 放实心点右侧；向左回落 → 放空心点左侧，避免压住圆点 */
+          { type: 'text', style: { x: x2 >= x1 ? Math.max(x1, x2) + 7 : Math.min(x1, x2) - 7, y: y0, text: Math.round(r.b * 100) + '%',
+            fill: dim ? '#D3CABB' : '#6E6049', font: '12px sans-serif',
+            textAlign: x2 >= x1 ? 'left' : 'right', textVerticalAlign: 'middle' } }
+        ] };
+      },
+      encode: { x: [0, 1], y: 2 },
+      data: rows.map((r, i) => [r.a, r.b, i])
+    }, {
+      /* 空 line 序列只用来承载 1.0 分界的虚线 */
+      type: 'line', data: [], silent: true, symbol: 'none',
+      markLine: { silent: true, symbol: 'none',
+        label: { show: false },
+        lineStyle: { color: '#B04A3A', type: 'dashed', width: 1.1 },
+        data: [{ xAxis: 1 }] }
+    }]
   }, true);
-  A.bindHighlightClick('recovery', p => rows[p.dataIndex].m.museum);
-  const sortTxt = ms.length === A.museums.length ? '42 家按降序' : '当前筛选 ' + ms.length + ' 家按降序';
-  A.note('n-recovery', A.noteHtml('指标：恢复率 ' + label + '（= 当年到访 ÷ 2019 年到访），' + sortTxt + '｜点击条形查看馆详情并联动高亮',
-    '≥1 为恢复到疫前水平，<1 为未恢复；未恢复且 2025 到访量低于 42 家中位数者标注"低活跃·候选盘活"——区分"暂时没恢复"与"长期闲置"，是 04 错配诊断"盘活存量"名单的依据之一'));
+  /* custom 序列的事件参数里 dataIndex 不稳定，行号取自 data 的第三位（[2023率, 2025率, 行号]） */
+  A.bindHighlightClick('recovery', p => {
+    const d = p && p.data;
+    const i = (d && typeof d[2] !== 'undefined') ? d[2] : p && p.dataIndex;
+    const r = rows[i];
+    return r ? r.m.museum : null;
+  });
+  const sortTxt = rows.length === A.museums.length ? '42 家按 2025/2019 降序' : '当前筛选 ' + rows.length + ' 家按 2025/2019 降序';
+  A.note('n-recovery', A.noteHtml('恢复率 = 当年到访 ÷ 2019 年到访；空心点 2023/2019，实心点 2025/2019，' + sortTxt,
+    '连线向右为 2024—2025 年继续增长，向左为放开首年冲高后回落'));
+}
+
+const REC_KINDS = [
+  { k: '持续在线', c: '#6B4F3A', d: '2023 ≥1、2025 ≥1', note: '两期都在疫前以上' },
+  { k: '低位回升', c: '#8C7A5E', d: '2023 <1、2025 ≥1', note: '放开首年没恢复，之后补上' },
+  { k: '高位回落', c: '#B04A3A', d: '2023 ≥1、2025 <1', note: '放开首年冲高，之后跌回疫前以下' },
+  { k: '双期未复', c: '#A98A5E', d: '2023 <1、2025 <1', note: '两期都低于疫前' }
+];
+
+function renderRecSum() {
+  const rows = recRows();
+  const box = document.getElementById('rec-sum');
+  const lead = document.getElementById('rec-lead');
+  if (!box || !lead) return;
+  if (!rows.length) { box.innerHTML = ''; lead.textContent = '当前筛选下没有可计算的馆。'; return; }
+  const groups = {};
+  REC_KINDS.forEach(g => { groups[g.k] = []; });
+  rows.forEach(r => groups[recKind(r)].push(r));
+  const n = rows.length;
+  const cOn = groups['持续在线'].length, cLate = groups['低位回升'].length,
+        cBack = groups['高位回落'].length, cLow = groups['双期未复'].length;
+  lead.textContent = n + ' 家中 ' + (n - cLow) + ' 家已恢复到 2019 年水平以上：持续在线 ' + cOn + ' 家、低位回升 ' + cLate +
+    ' 家；高位回落 ' + cBack + ' 家、双期未复 ' + cLow + ' 家。';
+  box.innerHTML = REC_KINDS.map(g => {
+    const list = groups[g.k];
+    return '<div class="rec-cell" style="--c:' + g.c + '">' +
+      '<div class="rec-hd"><b>' + g.k + '</b><em>' + list.length + ' 家</em></div>' +
+      '<div class="rec-d">' + g.d + '｜' + g.note + '</div>' +
+      (list.length
+        ? '<div class="rec-list">' + list.map(r => '<span class="rec-m" data-m="' + r.m.museum + '" title="' + r.m.museum + '　2023/2019 ' +
+            A.fmtPct(r.a) + ' → 2025/2019 ' + A.fmtPct(r.b) + '">' + r.m.museum + '</span>').join('') + '</div>'
+        : '<div class="rec-list rec-none">当前筛选下没有此类馆</div>') +
+      '</div>';
+  }).join('');
+  box.querySelectorAll('.rec-m').forEach(el => el.addEventListener('click', () => A.highlightMuseum(el.dataset.m)));
 }
 </script>
+<script src="assets/motion.js"></script>
 </body>
 </html>
