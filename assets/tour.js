@@ -1,4 +1,6 @@
-/* assets/tour.js — 平台导览 3.2（实景引导 · 带着用户在真实页面上操作）
+/* assets/tour.js — 平台导览 3.3（实景引导 · 带着用户在真实页面上操作）
+   3.3（2026-12-23）：首访不再直接起导览，先在中屏弹一张欢迎弹窗（简要介绍平台 + 「开始导览 / 我先自己看看」）；
+   所有导览入口（首访、?tour=1、侧栏「平台导览」）都先弹这张欢迎卡，点「开始导览」才进入引导。
    引入范围：index.html（01 总览）与 gap.html（04 错配诊断），两页共用同一份脚本与 sessionStorage 状态。
    3.2（2026-12-23）：① 步骤文案精简为要点句式；② 第 1 步后新增「3D 省级地图」一步（共 14 步）；
    ③ 金框去掉位置过渡、逐帧跟随滚动，并裁到引导条之外（不再从引导条下穿过）；
@@ -25,6 +27,7 @@
   var root = null, card = null, ring = null, badge = null, cue = null, okBox = null, okTxt = null, pill = null;
   var active = false, armed = false, stepDone = false, bootTimer = null, advTimer = null, tickTimer = null, rafId = 0;
   var cur = 0, curEl = null, lastRingKey = '', resizeTimer = null, lastDockModal = null, lastModalW = -1, lastElSize = '';
+  var welMask = null;   /* 首访欢迎弹窗（见下方“首访欢迎弹窗”段） */
   var inited = false;
 
   var Tour = {};
@@ -321,7 +324,7 @@
     if (tourA && curPage() === 'index') {
       e.preventDefault();
       if (active) closeUI();
-      start(0);
+      openWelcome();   /* 点「平台导览」也先弹出开头欢迎卡，点「开始导览」再起引导 */
       return;
     }
     if (!active) return;
@@ -911,6 +914,7 @@
   }
 
   function start(i) {
+    if (welMask && !welMask.hidden) welMask.hidden = true;
     ensureRoot();
     if (!hasSteps(curPage())) return;
     active = true; armed = false;
@@ -948,17 +952,77 @@
     root.classList.add('on');
   }
 
-  Tour.start = function () { if (active) return; start(0); };
+  /* ============================================================
+     欢迎弹窗（中屏）：先用一两句话介绍平台，再由用户选「开始导览 / 我先自己看看」
+     所有导览入口都先弹这张卡：首次进入自动弹、?tour=1 重看弹、侧栏「平台导览」也弹；
+     点「开始导览」才真正进入实景引导。
+     ============================================================ */
+  function welcomeN() {
+    try { var f = factsFull(); if (f && f.full && f.full.n) return f.full.n; } catch (e) { }
+    return 42;
+  }
+  function welcomeOpen() { return !!(welMask && !welMask.hidden); }
+  function ensureWelcome() {
+    if (welMask) return welMask;
+    welMask = document.createElement('div');
+    welMask.className = 'tg-wel-mask';
+    welMask.hidden = true;
+    welMask.innerHTML =
+      '<div class="tg-wel" role="dialog" aria-modal="true" aria-labelledby="tg-wel-t">' +
+        '<span class="tg-wel-chip">平台入门 · 约 1 分钟</span>' +
+        '<h3 class="tg-wel-t" id="tg-wel-t">欢迎来到黄河流域博物馆供需错配诊断分析平台</h3>' +
+        '<p class="tg-wel-p">这里把 <b class="tg-wel-n">42</b> 家样本馆 2019—2025 年的馆藏、到访与恢复情况放在一起看，帮你看清哪些馆供需错配、该补供给还是该盘活存量。</p>' +
+        '<p class="tg-wel-p">接下来我会沿着真实页面带你过一遍主要功能：总览 → 需求趋势 → 错配名单 → 多馆对比 → 分析简报。跟着点就行，随时可以退出。</p>' +
+        '<div class="tg-wel-btns">' +
+          '<button type="button" class="tg-wel-skip">我先自己看看</button>' +
+          '<button type="button" class="tg-wel-go">开始导览 →</button>' +
+        '</div>' +
+        '<div class="tg-wel-ft">导览中按 Esc 可随时退出；之后想再看，点侧栏「平台导览」。</div>' +
+      '</div>';
+    document.body.appendChild(welMask);
+    welMask.querySelector('.tg-wel-go').addEventListener('click', function () { hideWelcome(true); });
+    welMask.querySelector('.tg-wel-skip').addEventListener('click', function () { hideWelcome(false); });
+    welMask.addEventListener('click', function (e) { if (e.target === welMask) hideWelcome(false); });
+    welMask.addEventListener('keydown', function (e) {
+      if (e.key !== 'Tab') return;
+      var bs = [welMask.querySelector('.tg-wel-skip'), welMask.querySelector('.tg-wel-go')];
+      var i = bs.indexOf(document.activeElement);
+      e.preventDefault();
+      bs[(i + (e.shiftKey ? -1 : 1) + bs.length) % bs.length].focus();
+    });
+    document.addEventListener('keydown', function (e) {
+      if (!welMask || welMask.hidden) return;
+      if (e.key === 'Escape' || e.key === 'Esc') { e.preventDefault(); e.stopPropagation(); hideWelcome(false); }
+    }, true);
+    return welMask;
+  }
+  function openWelcome() {
+    if (active) return;
+    var m = ensureWelcome();
+    var nEl = m.querySelector('.tg-wel-n');
+    if (nEl) nEl.textContent = String(welcomeN());
+    m.hidden = false;
+    setTimeout(function () { var g = m.querySelector('.tg-wel-go'); if (g) { try { g.focus(); } catch (e) { } } }, 40);
+  }
+  function hideWelcome(go) {
+    if (!welMask || welMask.hidden) return;
+    welMask.hidden = true;
+    markSeen();   /* 欢迎弹窗出现过并作出选择 → 视为已引导过，下次不再自动弹 */
+    if (go && !active) start(0);
+  }
+
+  Tour.start = function () { if (active) return; openWelcome(); };
   Tour.close = exitTour;
   Tour.next = onNext;
   Tour.prev = onPrev;
   Tour.state = function () { return { active: active, step: cur, total: STEPS.length, page: curPage(), done: stepDone }; };
   Tour.auto = function () {
-    if (active || armed) return false;
+    if (active || armed || welcomeOpen()) return false;
     if (curPage() !== 'index') return false;
     var force = /[?&]tour=1\b/.test(location.search);
     if (hasSeen() && !force) return false;
-    arm(function () { start(0); }, force ? 320 : 800);
+    /* 所有入口（首访 / ?tour=1）都先弹欢迎弹窗，点「开始导览」才真正起引导 */
+    arm(openWelcome, force ? 320 : 700);
     return true;
   };
 
@@ -967,7 +1031,7 @@
     /* 先把隐藏的引导层建好（只挂监听、不显示）：这样「平台导览」侧栏链接在本页就能原地重播，不必刷新 */
     if (hasSteps(curPage())) ensureRoot();
     var force = /[?&]tour=1\b/.test(location.search);
-    if (force && curPage() === 'index') { arm(function () { start(0); }, 320); return; }
+    if (force && curPage() === 'index') { arm(openWelcome, 320); return; }
     var st = loadState();
     if (st && st.on && hasSteps(curPage())) {
       arm(function () { resume(st.step); }, 480);
