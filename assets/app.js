@@ -269,6 +269,7 @@
        再由 CSS 拉大 → 整张图发虚。这里至少按 2 倍超采样，放大到 200% 仍然锐利；
        超过 2 倍的缩放由 A.reflowDpr 按新 dpr 重建实例兜底。 */
     c = echarts.init(el, null, { devicePixelRatio: A.effDpr() }); A._charts[domId] = c;
+    A.syncAR(domId); // 记录屏幕宽高比（打印时按纸面宽度等比缩放、居中，见 style.css @media print）
     // 容器尺寸变化（栅格重排 / 侧栏折叠 / 字体加载）时自动校正 canvas，避免按旧宽度绘制导致图形溢出
     if (window.ResizeObserver) {
       let w = el.clientWidth, h = el.clientHeight;
@@ -277,11 +278,22 @@
         if (el.clientWidth !== w || el.clientHeight !== h) {
           w = el.clientWidth; h = el.clientHeight;
           try { c.resize(); } catch (e) { }
+          A.syncAR(domId);
         }
       });
       ro.observe(el);
     }
     return c;
+  };
+  /* 把图表的当前宽高比写到容器 CSS 变量 --car 上（供打印样式用：aspect-ratio:var(--car)）。
+     屏幕上的 canvas 是固定像素尺寸；到 A4 纸面容器变窄时，打印样式按这个比例算容器高度，
+     画 canvas 铺满整格 → 图表在所在板块居中、不偏左、不越界、不压下方图注。 */
+  A.syncAR = function (domId) {
+    const el = document.getElementById(domId), c = A._charts[domId];
+    if (!el || !c || (c.isDisposed && c.isDisposed())) return;
+    const w = el.clientWidth || (c.getWidth ? c.getWidth() : 0);
+    const h = el.clientHeight || (c.getHeight ? c.getHeight() : 0);
+    if (w > 0 && h > 0) el.style.setProperty('--car', w + ' / ' + h);
   };
   /* 入场动画：条形从基线生长、折线自左向右绘出。切换指标、勾选馆时图是「画出来」的，
      而不是瞬间跳到终值。高亮联动会整页重绘，重绘时不播动画（否则每点一次图，所有点都重飞一遍），
@@ -350,7 +362,11 @@
   window.addEventListener('afterprint', function () { A._noDraw = false; });
   window.addEventListener('resize', () => {
     A.reflowDpr(); // 缩放窗口（浏览器 Ctrl+± 也会触发）时 dpr 变了就重建画布
-    Object.values(A._charts).forEach(c => { try { c.resize(); } catch (e) { } });
+    Object.keys(A._charts).forEach(id => {
+      const c = A._charts[id];
+      try { c.resize(); } catch (e) { }
+      A.syncAR(id);
+    });
     Object.values(A._badgeFns || {}).forEach(f => { try { f(); } catch (e) { } }); // 空态徽标重新定位
   });
 
@@ -883,9 +899,15 @@
     setTimeout(function () { URL.revokeObjectURL(url); }, 3000);
     A.toast('已导出 ' + ms.length + ' 家馆 × 7 年，共 ' + (lines.length - 1) + ' 行明细');
   };
-  /* 图片：把本页已渲染的图表逐张导出（2 倍像素，约 2000px 宽），文件名取所在卡片标题 */
+  /* 图片：把本页已渲染的图表逐张导出（2 倍像素，约 2000px 宽），文件名取所在卡片标题。
+     3D 地图（#map，ECharts GL geo3D / WebGL 画布）不在「本页图表」导出范围：它是交互视图，
+     getDataURL 对 WebGL 图层不可靠，打印稿也不收它（两处口径一致：导出与打印都不含 3D 地图）。 */
   A.exportPng = function () {
+    const is3dMap = function (id) {
+      return id === 'map' || !!(A._opts[id] && (A._opts[id].geo || A._opts[id].geo3D));
+    };
     const ids = Object.keys(A._charts).filter(function (id) {
+      if (is3dMap(id)) return false;
       const c = A._charts[id], el = document.getElementById(id);
       return c && !c.isDisposed() && el && el.isConnected && el.clientWidth > 120
         && !(el.querySelector && el.querySelector('.empty-mask'));

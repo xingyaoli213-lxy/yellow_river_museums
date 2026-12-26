@@ -610,12 +610,23 @@ tbody tr:hover td{background:#F8F0DC}
   /* 03 页左侧勾选面板是交互控件：打印会把 overflow 容器整个展开，42 家馆列表独占一页，直接去掉 */
   .mk-panel{display:none !important}
   .trend-wrap{grid-template-columns:1fr !important}
-  /* 图表高度必须保持屏幕值：canvas 不会按新尺寸重绘，改高度会拉变形 */
+  /* 图表跟着纸面宽度等比缩放并居中：屏幕 canvas 是固定像素（只按屏幕容器画一次），
+     换到 A4 宽度后仍按像素贴左上角 → 偏在左边、右半截被裁，还会盖到下面的图注上。
+     这里让 .chart 占满所在卡片/列宽，高度按屏幕宽高比（JS 写在元素上的 --car）算，
+     canvas 拉满整格 → 图表在自己板块正中央，不论筛选 / 组合 / 卡片宽窄都不越界、不穿模 */
   .chart,.chart.tall,.map-chart,.top15-chart{break-inside:avoid}
+  .chart{width:100% !important;height:auto !important;aspect-ratio:var(--car, 2.2 / 1);flex:none !important;overflow:hidden}
+  .chart>div:first-child{width:100% !important;height:100% !important}
+  .chart>div>canvas{width:100% !important;height:100% !important;left:0 !important;top:0 !important}
   .page-head h2{font-size:14pt}
   .page-head h2::before{content:"黄河流域博物馆供需错配诊断分析平台　·　";font-family:var(--serif);
     font-size:9pt;color:var(--muted);font-weight:400;letter-spacing:.5px}
   a{color:var(--ink);text-decoration:none}
+  /* 3D 地图（01 页「2 分布 · 省级地图」）只在屏幕上作为交互视图存在：打印稿与「本页图表」PNG 都不收它。
+     WebGL 画布在分页时不可控（会被拉大跨节盖住后面的结构 / 排名卡片）：地图卡片 #c-map 整块不进纸，
+     只留 .print-map-note 一行说明（index.html 里只在 01 页有），其余页面的 #s-2 不受影响 */
+  #c-map{display:none !important}
+  .print-map-note{display:block !important;margin:1mm 0 0;font-size:9pt;line-height:1.6;color:#6B5A45}
   /* 页脚在打印里总是被挤成单独一页（只剩两行字），署名在报告封面已有，索性不进纸 */
   .ftr{display:none !important}
   .ftr-in{font-size:8.5pt;padding:4px 0 0}

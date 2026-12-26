@@ -356,6 +356,9 @@ tbody tr:hover td{background:#FAF3E3}
 }
 
 
+/* 只在打印稿出现的说明（3D 地图不进纸）：屏幕隐藏，见 style.css @media print 的 .print-map-note */
+.print-map-note{display:none}
+
 /* ---------- 20. 01 总览页版式：省级地图独占一行；馆级排名 Top 15 移到下方，与质量等级×免费开放并排 ---------- */
 /* 地图独占一行后加高；窗口较矮时按可视高度收缩（100vh − 420px，已扣掉页头页脚与导览条的占位），
    保证整张地图能和导览引导条同时看全（导览第 2 步金框能整幅框住地图） */
@@ -370,9 +373,9 @@ tbody tr:hover td{background:#FAF3E3}
   .grid-rank #grade-free{flex:none;height:320px}
 }
 @media print{
-  .grid-rank{grid-template-columns:1fr 1fr}
+  .grid-rank{grid-template-columns:1fr 1fr;align-items:start}
   .grid-rank>.card{margin-bottom:0}
-  .grid-rank .top15-chart,.grid-rank #grade-free{height:420px}
+  /* 图表高度交给 style.css @media print 的 aspect-ratio（--car）统一算，这里不再写死 420px */
 }
 
 /* ---------- 21. 侧栏统一标准宽度（五页固定 264px；已去除登录账户块） ----------
